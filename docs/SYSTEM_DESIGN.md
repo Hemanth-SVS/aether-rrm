@@ -1,4 +1,6 @@
-# RRM-Plus System Design
+# AetherRRM System Design
+
+> **Note (v2.1):** This document originated as the v1 design overview. For the latest implemented architecture — including JWT/API-key RBAC, authenticated streaming `fetch` SSE, Alembic migrations, SQLite WAL + composite indexes, SHA-256 hash-chained audit logs, `APControllerAdapter`, startup job recovery, OpenAPI TypeScript codegen, and verified CI metrics — see [ARCHITECTURE_PIPELINE.md](ARCHITECTURE_PIPELINE.md), [SECURITY_AUDIT.md](SECURITY_AUDIT.md), and [VERIFICATION.md](VERIFICATION.md).
 
 ## 1. Problem and Design Goal
 
@@ -118,7 +120,7 @@ The FastAPI OpenAPI page at `/docs` is the live contract reference. The primary 
 | Scenario control | `/simulator/trigger`, `/scenario/set`, `/scenario/history` | Supports repeatable demonstrations and offline testing. |
 | Prototype analytics | `/sensing/schedule`, `/classifier/metrics`, `/optimizer/bo`, `/planner/global`, `/experiments/ab`, `/replay/run`, `/policies` | Makes algorithm demonstrations and synthetic evaluation inspectable through the API; results are not field validation. |
 
-The browser API allows only the explicit local dashboard origins listed in `CORS_ALLOWED_ORIGINS`; it does not use wildcard origins or browser credentials. Authentication and authorization are intentionally not implemented because this local prototype has no multi-user or live-controller boundary.
+The browser API allows only the explicit local dashboard origins listed in `CORS_ALLOWED_ORIGINS`; it does not use wildcard origins or browser credentials. In `v2.1`, HS256 JWT / `X-API-Key` RBAC (`viewer` / `operator` / `admin`) protects all versioned control-plane routes including SSE streaming, with `RRM_DEV_AUTH_BYPASS` unconditionally disabled when `RRM_ENV=production`.
 
 ## 8. Concurrency and Transaction Boundaries
 

@@ -1,6 +1,6 @@
-# RRM-Plus v2.0 — Complete Tech Stack, Standards & Industry Keywords
+# AetherRRM (v2.1) — Complete Tech Stack, Standards & Industry Keywords
 
-A curated, **100% evidence-backed** inventory of every language, framework, algorithm, wireless standard, system-design pattern, security control, and DevOps tool actually used in `RRM_PLUS` — ready for resumes, LinkedIn, portfolios, and technical interviews.
+A curated, **100% evidence-backed** inventory of every language, framework, algorithm, wireless standard, system-design pattern, security control, and DevOps tool actually used in `AetherRRM` — ready for resumes, LinkedIn, portfolios, and technical interviews.
 
 > **Golden interview rule:** Every item in Sections 1–8 is genuinely implemented in this repository. Items in Section 9 are strictly *future enterprise extensions* — mention them only as roadmap items, never as built.
 
@@ -17,11 +17,11 @@ A curated, **100% evidence-backed** inventory of every language, framework, algo
 | **Databases** | SQLite 3 (`WAL` mode, `busy_timeout`, composite indexes), PostgreSQL 16 (Compose-ready) | `src/database/connection.py`, `docker-compose.yml` |
 | **Config & Parsing** | `PyYAML` (`yaml.safe_load`), `python-dotenv` `1.2.2`, `pyproject.toml` | `config/policies/*.yaml`, `src/analytics/policy_loader.py` |
 | **Data & Scientific Computing** | NumPy `2.5.1`, Pandas `3.0.5`, Python stdlib (`math`, `random`, `hashlib`, `hmac`) | `src/analytics/`, `src/realistic_simulator/` |
-| **Frontend Language & Build** | JavaScript (ES Modules), React `19.2.6`, Vite `8`, Rolldown code-splitting | `frontend/` |
-| **UI & Data Visualization** | Material UI (MUI) `9.1.1`, Emotion `11.14`, Recharts `3.8.1`, Custom SVG graph, Framer Motion `12.40` | `frontend/src/pages/`, `frontend/src/components/` |
-| **Routing & Networking (UI)** | React Router `7.18.2`, Axios `1.18.0`, native `EventSource` (SSE), `date-fns` `4.4.0` | `frontend/src/services/api.js`, `useLiveStream.js` |
+| **Frontend Language & Build** | TypeScript `~5.9.3` (strict), React `19.2.6`, Vite `8.0.12`, OpenAPI TypeScript `7.13.0` | `frontend/src/`, `frontend/src/api.generated.ts` |
+| **UI & Data Visualization** | Material UI (MUI) `9.1.1`, Emotion `11.14`, Lucide React `1.98.0`, IBM Plex Sans/Mono `6.0.2`, Recharts `3.8.1`, Custom SVG graph, `yaml` `2.9.1` | `frontend/src/pages/`, `frontend/src/shared.tsx` |
+| **Routing & Networking (UI)** | React Router `7.18.8`, native streaming `fetch` (authenticated SSE with polling fallback, no Axios / no URL query tokens) | `frontend/src/services/api.ts`, `frontend/src/hooks.ts` |
 | **Auth & Observability** | `PyJWT` (HS256), `prometheus-client`, structured JSON logging (`contextvars`) | `src/security.py`, `src/observability.py` |
-| **Testing & Quality** | `pytest` `9.1.1`, `pytest-cov` `7.1.0`, `httpx` (`TestClient`), `ruff`, `ESLint` `10.3` | `tests/`, `.github/workflows/ci.yml` |
+| **Testing & Quality** | `pytest`, `pytest-cov` (`91.21%`), `httpx`, `ruff`, `mypy`, `bandit`, `pip-audit`, `ESLint` `10.3`, `Vitest` `5.1.2`, `Playwright` `1.66.1`, `Prettier` `3.10.3` | `tests/`, `frontend/e2e/`, `.github/workflows/ci.yml` |
 | **Containers & DevOps** | Docker (multi-stage builds, non-root user), Docker Compose, Nginx `1.27` Alpine, GitHub Actions CI, Prometheus | `Dockerfile.*`, `docker-compose.yml`, `nginx.conf`, `.github/` |
 
 ---
@@ -77,19 +77,19 @@ A curated, **100% evidence-backed** inventory of every language, framework, algo
 - **Structured JSON Logging** with `X-Request-ID` Correlation IDs
 - **Prometheus Metrics Exposition** (`/ops/metrics`): Counters, Gauges, Histograms (RED metrics: Rate, Errors, Duration + domain gauges)
 - **Health Probes**: Split Liveness (`/health/live`) and Readiness (`/health/ready` verifying DB + simulator + ML artifact)
-- **CI/CD Automation**: GitHub Actions pipeline (`ruff`, `pytest --cov`, `alembic upgrade head`, `eslint`, `vite build`, `npm audit`)
+- **CI/CD Automation**: GitHub Actions pipeline (`ruff`, `mypy`, `bandit`, `pip-audit`, `pytest --cov-fail-under=90`, `alembic upgrade head`, OpenAPI drift check, `tsc --noEmit`, `vitest`, `eslint`, `vite build`, `npm audit --omit=dev --audit-level=high`, Playwright E2E at 1440/1280/375, Docker matrix builds)
 - **Reverse Proxy**: Nginx SPA fallback + unbuffered SSE streaming proxy (`proxy_buffering off`)
-- **Test Engineering**: Isolated temp-DB fixtures (`conftest.py`), Unit / Integration / E2E / API-Contract / Concurrency / Tamper-Detection / OpenAPI-Drift tests (**85% coverage**)
+- **Test Engineering**: Isolated temp-DB fixtures (`conftest.py`), Unit / Integration / E2E / API-Contract / Concurrency / Tamper-Detection / OpenAPI-Drift / Startup-Job-Recovery tests (**103 backend tests, 91.21% coverage**, **6 Vitest tests**, **3 Playwright viewports**)
 
 ---
 
 ## 7. Frontend Engineering Keywords
 
-- React 19 Hooks, Component Composition, **Error Boundaries**, React Router SPA
-- **Server-Sent Events (`EventSource`)** with automatic polling fallback
-- Recharts Time-Series, Bar, Line, Confusion Matrix Heatmap, Custom SVG Spatial Topology Graph
-- Material UI Design System, Confirmation Dialogs, Async Job Polling, Manual Chunk Code-Splitting (`vite`/Rolldown)
-- ESLint v10 React Hooks rules (cascading-render prevention), Zero-warning production build
+- Strict TypeScript (`~5.9.3`), React 19 Hooks, Error Boundaries, React Router `7.18.8`, OpenAPI-generated client types (`api.generated.ts`)
+- **Authenticated Server-Sent Events (streaming `fetch`)** with in-memory credentials and automatic polling fallback
+- Recharts Time-Series, Bar, Line, Confusion Matrix Heatmap, Custom SVG Spatial Topology Graph, inline YAML policy editor
+- Material UI accessible controls & dialogs, Confirmation Dialogs, Async Job Polling, WCAG contrast verification via Playwright
+- ESLint v10 React Hooks rules (`--max-warnings 0`), Vitest smoke tests, Zero-warning production build
 
 ---
 

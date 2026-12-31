@@ -79,7 +79,7 @@ Legacy RRM is **lagging** (sparse scans miss short microwave/BLE bursts), **part
 | 6 | Replay harness hardcoded `+2.5` QoE, `* 0.88` retry, and hardcoded `True` SLO flags | Replaced with true dual-twin counterfactual replay & 95% bootstrap CIs |
 | 7 | `POST /planner/commit` never mutated AP state; rollback didn't check status or double-rollback | `SimulatedControllerAdapter`, `404`/`409` guards, auto-rollback watchdog, SHA-256 hash chain |
 | 8 | `GET /sensing/schedule` mutated bandit state on every GET; `POST /scenario/set` had no validation or lock | Read-only `peek_next()` + `POST /sensing/observe`; `threading.RLock`; `404`/`400` validation |
-| 9 | `frontend/src/services/api.js` called `GET /optimizer/bo` (405!), ignored replay params, left 6 exports unused, and Vite stripped `/api` | Fixed method/body contracts, Vite `/api/v1` proxy, built 6 full dashboard pages, added OpenAPI contract test |
+| 9 | Legacy `api.js` called `GET /optimizer/bo` (405!), ignored replay params, left 6 exports unused, and Vite stripped `/api` | Fixed method/body contracts, Vite `/api/v1` proxy, strict TypeScript console (`frontend/src/services/api.ts` + generated `api.generated.ts`), 6 routes with Vitest + Playwright E2E, OpenAPI drift check |
 | 10 | `ScenarioEvent.__repr__` raised `AttributeError`; `spectrum_snapshot` double JSON-encoded; `uvicorn.run("main:app")` broken | Fixed all three; added SQLite WAL + Alembic + composite indexes + grouped queries |
 
 ---

@@ -1,6 +1,6 @@
-# RRM-Plus v2.0 — Architecture Design & Pipeline Blueprint
+# AetherRRM (v2.1) — Architecture Design & Pipeline Blueprint
 
-This document provides the complete visual and structural architecture of **RRM-Plus**, a production-structured **modular monolith** for closed-loop, client-centric enterprise Wi-Fi Radio Resource Management (Arista H4 TechMeet14).
+This document provides the complete visual and structural architecture of **AetherRRM**, a production-structured **modular monolith** for closed-loop, client-centric enterprise Wi-Fi Radio Resource Management (Arista H4 TechMeet14).
 
 > Every diagram maps 1:1 to real modules in this repository. No hypothetical microservices or unimplemented Kafka/Kubernetes boxes are drawn inside the current runtime boundary — future production swaps are isolated in Section 9.
 
@@ -10,7 +10,7 @@ This document provides the complete visual and structural architecture of **RRM-
 
 ```mermaid
 flowchart TB
-    subgraph Client["Presentation Tier (React 19 + MUI 9 + Recharts 3)"]
+    subgraph Client["Presentation Tier (Strict TypeScript + React 19 + Vite 8 + Recharts 3)"]
         UI1["NOC Overview"]
         UI2["Sensing & Classifier"]
         UI3["Planner & Audit"]
@@ -24,13 +24,13 @@ flowchart TB
     subgraph API["Control Plane API (FastAPI Modular Monolith - /api/v1)"]
         MW["Middleware: X-Request-ID, 1MB Cap, Security Headers, Prometheus"]
         Auth["Auth & RBAC (JWT / X-API-Key: viewer / operator / admin) + Rate Limit"]
-        Routes["REST Routers + SSE Stream (/stream) + RFC-7807 Errors"]
-        Jobs["DB-Backed Async Job Runner (ThreadPoolExecutor, max_workers=2)"]
+        Routes["REST Routers + Auth SSE (/stream) + OpenAPI Schema + RFC-7807 Errors"]
+        Jobs["DB-Backed Async Job Runner (ThreadPoolExecutor + Startup Recovery)"]
     end
 
     subgraph Brain["Analytics, ML & Policy Tier (src/analytics/)"]
         DUC["Discounted UCB1 Sensing Scheduler (DFS Priority, <2% SLA)"]
-        MLP["Persisted NumPy Adam MLP (14 FFT Features, 5.3 KB)"]
+        MLP["Persisted Multi-Label NumPy Adam MLP v3.0.0 (20 FFT Features, 17.9 KB)"]
         CD["EWMA + CUSUM + Hysteresis (3-tick / 5-tick cooldown)"]
         Diag["Root-Cause Diagnostic & Policy Engine"]
         BO["Cholesky GP Bayesian Optimizer (Real Simulator Objective)"]
@@ -314,8 +314,9 @@ flowchart LR
     Prom["Prometheus Container (:9090)"] -->|Scrape /ops/metrics| API
 ```
 
-- **Auth boundary**: When `RRM_ENV=production`, `RRM_DEV_AUTH_BYPASS` is unconditionally disabled and `RRM_JWT_SECRET` is required at startup.
-- **Role hierarchy**: `viewer` (read feeds/metrics/audit) < `operator` (commit/rollback/BO/replay/A/B toggle/scenarios) < `admin` (retrain MLP, edit policy YAML, A/B bypass).
+- **Auth boundary**: When `RRM_ENV=production`, `RRM_DEV_AUTH_BYPASS` is unconditionally disabled, the dev-token endpoint returns `404`, and `RRM_JWT_SECRET` is required before DB initialization. Authenticated SSE streams (`/api/v1/stream`) validate in-memory Bearer JWT / `X-API-Key` credentials on connect (no credentials in URLs).
+- **Role hierarchy**: `viewer` (read feeds/metrics/audit/`POST /classifier/predict`/SSE) < `operator` (commit/rollback/BO/replay/A/B toggle/scenarios) < `admin` (retrain MLP, edit policy YAML, A/B bypass).
+- **Single-worker deployment boundary**: Run one API process per database for the embedded simulator and job runner. Watchdog restores and isolated replay writes route through `APControllerAdapter` under an `RLock`, and `reconcile_stale_jobs()` marks interrupted queued/running jobs on startup.
 - **Observability split**: Business KPIs live at `GET /api/v1/metrics`; operational Prometheus telemetry lives at `GET /ops/metrics`; probes split into `/health/live` and `/health/ready`.
 
 ---
@@ -330,5 +331,5 @@ flowchart LR
 | In-process SSE pub/sub queues | Redis Pub/Sub / Kafka fan-out across stateless API replicas |
 | In-process sliding-window rate limiter | Redis-backed rate limiting at API gateway / Envoy |
 | Local HS256 JWT / env API keys | OIDC/SSO (Okta/Entra) + Vault/KMS secret & privacy-salt rotation |
-| Synthetic FFT NumPy MLP (`v2.0.0`) | ONNX/TensorRT TinyML model trained on real AP IQ captures |
+| Synthetic FFT NumPy MLP (`v3.0.0`) | ONNX/TensorRT TinyML model trained on real AP IQ captures |
 | Greedy spatial coloring + GP-BO | GNN coupling predictor + offline Safe RL (CQL/RCPO) gated by identical guardrails |
