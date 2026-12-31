@@ -1,0 +1,227 @@
+{
+  "model_version": "3.0.0",
+  "feature_schema_hash": "21a83479c681",
+  "feature_names": [
+    "occupied_bw_6db_mhz",
+    "occupied_bw_12db_mhz",
+    "largest_cluster_bw_mhz",
+    "mean_cluster_bw_mhz",
+    "second_cluster_bw_mhz",
+    "cluster_span_bw_mhz",
+    "cluster_count",
+    "cluster_density",
+    "peak_excess_db",
+    "active_mean_excess_db",
+    "active_excess_std_db",
+    "crest_factor_db",
+    "spectral_flatness",
+    "active_spectral_entropy",
+    "active_kurtosis",
+    "active_skewness",
+    "edge_energy_asymmetry",
+    "edge_to_center_ratio",
+    "narrow_spike_count_above_median",
+    "p95_minus_median_active_db"
+  ],
+  "labels": [
+    "wifi",
+    "bluetooth",
+    "microwave",
+    "zigbee",
+    "unknown"
+  ],
+  "hidden_dim": 64,
+  "ood_threshold": 11.001310491017799,
+  "metrics": {
+    "accuracy": 0.7474,
+    "subset_accuracy": 0.7474,
+    "hamming_accuracy": 0.9429,
+    "macro_f1": 0.8495,
+    "micro_f1": 0.8803,
+    "clean_fpr": 0.0,
+    "ece": 0.0216,
+    "temperature": [
+      0.5,
+      0.9,
+      0.85,
+      0.8,
+      0.85
+    ],
+    "per_class_thresholds": {
+      "wifi": 0.25,
+      "bluetooth": 0.6,
+      "microwave": 0.325,
+      "zigbee": 0.5,
+      "unknown": 0.25
+    },
+    "ood_threshold": 11.001,
+    "multi_label_mode": true,
+    "per_class": {
+      "wifi": {
+        "precision": 0.9824,
+        "recall": 0.994,
+        "f1": 0.9882,
+        "threshold": 0.25,
+        "support": 168
+      },
+      "bluetooth": {
+        "precision": 0.9844,
+        "recall": 0.6058,
+        "f1": 0.75,
+        "threshold": 0.6,
+        "support": 104
+      },
+      "microwave": {
+        "precision": 0.8687,
+        "recall": 0.8958,
+        "f1": 0.8821,
+        "threshold": 0.325,
+        "support": 96
+      },
+      "zigbee": {
+        "precision": 1.0,
+        "recall": 0.5694,
+        "f1": 0.7257,
+        "threshold": 0.5,
+        "support": 72
+      },
+      "unknown": {
+        "precision": 0.9483,
+        "recall": 0.8594,
+        "f1": 0.9016,
+        "threshold": 0.25,
+        "support": 64
+      }
+    },
+    "confusion_matrix": [
+      [
+        40,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        39,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        40,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        40,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        40
+      ]
+    ],
+    "labels": [
+      "wifi",
+      "bluetooth",
+      "microwave",
+      "zigbee",
+      "unknown"
+    ],
+    "cpu_budget_ms": 0.0015,
+    "feature_dim": 20,
+    "memory_bytes": 17912,
+    "model": "numpy_mlp_multilabel_bce_adam",
+    "model_version": "3.0.0",
+    "trained_at": "2026-12-31T20:23:27.777487",
+    "split_counts": {
+      "train": 1176,
+      "val": 392,
+      "test": 392
+    },
+    "evaluation_source": "held_out_synthetic_multilabel_test_set",
+    "stress_test_summary": [
+      {
+        "scenario": "Clean channel (no interferer)",
+        "expected": "clean",
+        "pass_rate": 1.0,
+        "passed": true,
+        "mean_confidence": 0.999,
+        "top_prediction": "clean"
+      },
+      {
+        "scenario": "20MHz Wi-Fi in 40MHz sweep",
+        "expected": "wifi",
+        "pass_rate": 1.0,
+        "passed": true,
+        "mean_confidence": 1.0,
+        "top_prediction": "wifi"
+      },
+      {
+        "scenario": "Microwave in 40MHz sweep",
+        "expected": "microwave",
+        "pass_rate": 1.0,
+        "passed": true,
+        "mean_confidence": 0.995,
+        "top_prediction": "microwave"
+      },
+      {
+        "scenario": "Microwave in 80MHz sweep",
+        "expected": "microwave",
+        "pass_rate": 1.0,
+        "passed": true,
+        "mean_confidence": 0.995,
+        "top_prediction": "microwave"
+      },
+      {
+        "scenario": "Simultaneous Wi-Fi + BLE",
+        "expected": "bluetooth+wifi",
+        "pass_rate": 1.0,
+        "passed": true,
+        "mean_confidence": 0.999,
+        "top_prediction": "bluetooth+wifi"
+      },
+      {
+        "scenario": "Simultaneous Wi-Fi + Microwave",
+        "expected": "microwave+wifi",
+        "pass_rate": 1.0,
+        "passed": true,
+        "mean_confidence": 0.986,
+        "top_prediction": "microwave+wifi"
+      },
+      {
+        "scenario": "BLE + 2.5dB extra noise",
+        "expected": "bluetooth",
+        "pass_rate": 0.9333,
+        "passed": true,
+        "mean_confidence": 0.945,
+        "top_prediction": "bluetooth"
+      },
+      {
+        "scenario": "Off-center wider Zigbee (5MHz)",
+        "expected": "zigbee",
+        "pass_rate": 1.0,
+        "passed": true,
+        "mean_confidence": 0.853,
+        "top_prediction": "zigbee"
+      },
+      {
+        "scenario": "Extreme OOD feature spike",
+        "expected": "uncertain (abstain)",
+        "pass_rate": 1.0,
+        "passed": true,
+        "mean_confidence": 0.05,
+        "top_prediction": "uncertain"
+      }
+    ]
+  }
+}

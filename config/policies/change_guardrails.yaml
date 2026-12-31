@@ -1,0 +1,23 @@
+# Change guardrails (Appendix A — problem statement)
+version: 1
+confidence_floor: 0.70
+cooldown_hours: 4
+max_changes_per_ap_per_window: 1
+change_window_hours: 4
+blast_radius_max_aps: 3
+hysteresis:
+  power_min_delta_db: 2
+  width_min_steps: 1
+rollback:
+  auto_revert_on_kpi_degrade_percent: 10
+  observation_window_minutes: 15
+time_windows:
+  avoid_peak_hours: true
+  peak_hours: "09:00-17:00"
+regulatory:
+  allowed_2g_channels: [1, 6, 11]
+  allowed_5g_channels: [36, 40, 44, 48, 149, 153, 157, 161]
+  dfs_5g_channels: [52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144]
+  allow_dfs_without_cac: false
+  eirp_min_dbm: 1
+  eirp_max_dbm: 30

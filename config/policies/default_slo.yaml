@@ -1,0 +1,24 @@
+# Default SLO catalog per SSID/role (problem statement guardrails)
+version: 1
+fleet:
+  p95_retry_rate_max: 0.08
+  p95_uplink_per_max: 0.12
+  config_churn_max_per_ap_day: 0.2
+  sensing_airtime_max_percent: 2.0
+  edge_client_throughput_lift_target_percent: 18
+
+roles:
+  voice_wlan:
+    max_channel_width_mhz: 20
+    max_latency_ms: 50
+    priority: high
+  exam_hall:
+    max_channel_width_mhz: 20
+    changes_allowed: false
+    quiet_hours_only: true
+  guest:
+    max_channel_width_mhz: 40
+    band_steering: enabled
+  default:
+    max_channel_width_mhz: 80
+    target_median_qoe: 75

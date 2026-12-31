@@ -1,0 +1,12 @@
+# Privacy and data retention posture
+version: 1
+pii_collection: false
+mac_address_handling: hashed_or_not_collected
+client_identifiers: synthetic_or_ephemeral
+opt_out_supported: true
+retention_days: 30
+telemetry_fields_excluded:
+  - raw_mac
+  - hostname
+  - user_identity
+mdm_guidance: no_agent_mandated

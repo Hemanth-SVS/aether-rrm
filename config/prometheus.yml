@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: rrm-plus-api
+    metrics_path: /ops/metrics
+    static_configs:
+      - targets: ["api:8000"]
