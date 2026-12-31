@@ -16,18 +16,28 @@
 
 ## Operator console
 
-The console uses strict TypeScript, React 19 and Vite 8. Every capture below comes from the FastAPI digital twin. The stream reports simulator activity. No physical AP pilot or recorded IQ data is represented.
+The console uses strict TypeScript, React 19 and Vite 8 in a light engineering-paper layout (`IBM Plex Sans` + `IBM Plex Mono`, hairline grid, zero gradient/card-soup styling). Every capture below comes from the FastAPI digital twin — no physical AP pilot or recorded IQ data is represented.
 
 ![Overview with the sampled FFT, time series and radio inspector](docs/images/overview.png)
 
-| Workflow | Screenshots |
-| --- | --- |
-| Overview | [Causal metric chain](docs/images/chain.png) · [Mobile inspector](docs/images/mobile-inspector.png) |
-| Sensing & ML | [D-UCB1, calibration and multi-emitter scorecard](docs/images/sensing_classifier.png) |
-| Planner & Audit | [Dry run](docs/images/dry-run.png) · [Commit](docs/images/commit.png) · [Rollback and chain verification](docs/images/rollback.png) |
-| BO & Graph | [Convergence and coupling](docs/images/bo_graph_plan.png) |
-| A/B & Replay | [Paired KPIs, SLO failures and policy YAML](docs/images/experiments.png) |
-| Client View & Fleet | [Neighbors, privacy, loop times and jobs](docs/images/fleet.png) |
+| BO & Spatial Graph | Client View & Fleet |
+| :---: | :---: |
+| ![Bayesian optimization convergence and AP spatial coupling graph](docs/images/bo_graph_plan.png) | ![Client view, 802.11k/v neighbor rankings, control loops and jobs](docs/images/fleet.png) |
+
+| Sensing & Multi-Label ML (`v3.0.0`) | Planner & SHA-256 Audit |
+| :---: | :---: |
+| ![D-UCB1 scheduling, confusion matrix and 9/9 stress-test scorecard](docs/images/sensing_classifier.png) | ![PR-style diffs, guardrail checklist, commit and rollback ledger](docs/images/commit.png) |
+
+<details>
+<summary><strong>More screenshots (A/B & Replay, Causal Chain, Dry Run, Rollback, Mobile)</strong></summary>
+
+| A/B Holdout, Dual-Twin Replay & YAML Policies | Mobile Radio Inspector (`375px`) |
+| :---: | :---: |
+| ![A/B holdout, counterfactual replay and YAML policy editor](docs/images/experiments.png) | ![Mobile inspector sheet](docs/images/mobile-inspector.png) |
+
+Additional workflow captures: [Causal metric chain](docs/images/chain.png) · [Dry run](docs/images/dry-run.png) · [Rollback and chain verification](docs/images/rollback.png)
+
+</details>
 
 [Verification and deployment notes](docs/VERIFICATION.md) cover the isolated browser suite, schema generation, single-worker deployment and lockfile updates.
 
