@@ -1,6 +1,6 @@
-# RRM-Plus v2.0 — Client-Centric Wi-Fi Radio Resource Management
+# AetherRRM (`RRM-Plus v2.0`) — Client-Centric Wi-Fi Radio Resource Management
 
-[![CI](https://github.com/OWNER/RRM_PLUS/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+[![CI](https://github.com/Hemanth-SVS/aether-rrm/actions/workflows/ci.yml/badge.svg)](https://github.com/Hemanth-SVS/aether-rrm/actions/workflows/ci.yml)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
 ![React 19](https://img.shields.io/badge/react-19-61dafb)
 ![Tests](https://img.shields.io/badge/pytest-82%20passed%20%7C%2085%25%20cov-brightgreen)
@@ -205,7 +205,7 @@ git init -b main
 git status                     # Verify NO .venv/, node_modules/, *.db, or .env appear!
 git add .
 git commit -m "feat: upgrade RRM-Plus to production-grade modular monolith (v2.0)"
-git remote add origin https://github.com/<your-username>/<your-repo>.git
+git remote add origin https://github.com/Hemanth-SVS/aether-rrm.git
 git push -u origin main
 ```
 
