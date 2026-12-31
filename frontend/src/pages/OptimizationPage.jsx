@@ -54,11 +54,13 @@ const InterferenceGraphSvg = ({ assignments, edges }) => {
   });
 
   return (
-    <svg width="100%" viewBox="0 0 360 250" style={{ background: 'rgba(15,23,42,0.04)', borderRadius: 8 }}>
+    <svg width="100%" viewBox="0 0 360 265" style={{ background: 'rgba(148,163,184,0.06)', borderRadius: 10 }}>
       {(edges || []).map((e, i) => {
         const a = coords[e.source];
         const b = coords[e.target];
         if (!a || !b) return null;
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
         return (
           <g key={i}>
             <line
@@ -66,33 +68,39 @@ const InterferenceGraphSvg = ({ assignments, edges }) => {
               y1={a.y}
               x2={b.x}
               y2={b.y}
-              stroke={e.overlapping_before ? '#ef4444' : '#64748b'}
-              strokeWidth={Math.max(1.5, e.coupling * 5)}
-              strokeDasharray={e.overlapping_before ? '5 3' : undefined}
+              stroke={e.overlapping_before ? '#f87171' : '#94a3b8'}
+              strokeWidth={Math.max(2, e.coupling * 5)}
+              strokeDasharray={e.overlapping_before ? '6 4' : undefined}
             />
+            <rect x={mx - 18} y={my - 9} width={36} height={18} rx={4} fill="#0f172a" stroke="#475569" strokeWidth={0.8} />
             <text
-              x={(a.x + b.x) / 2}
-              y={(a.y + b.y) / 2 - 4}
+              x={mx}
+              y={my + 3.5}
               textAnchor="middle"
               fontSize="10"
-              fill="#475569"
+              fontWeight="700"
+              fill="#f1f5f9"
             >
               {e.coupling.toFixed(2)}
             </text>
           </g>
         );
       })}
-      {apIds.map((id) => (
-        <g key={id}>
-          <circle cx={coords[id].x} cy={coords[id].y} r={24} fill="#1d4ed8" />
-          <text x={coords[id].x} y={coords[id].y + 4} textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700">
-            Ch {assignments[id]}
-          </text>
-          <text x={coords[id].x} y={coords[id].y + 39} textAnchor="middle" fill="#1e293b" fontSize="10" fontWeight="600">
-            {id}
-          </text>
-        </g>
-      ))}
+      {apIds.map((id) => {
+        const isTop = coords[id].y < cy;
+        const labelY = isTop ? coords[id].y - 31 : coords[id].y + 40;
+        return (
+          <g key={id}>
+            <circle cx={coords[id].x} cy={coords[id].y} r={24} fill="#2563eb" stroke="#93c5fd" strokeWidth={1.5} />
+            <text x={coords[id].x} y={coords[id].y + 4} textAnchor="middle" fill="#ffffff" fontSize="10.5" fontWeight="700">
+              Ch {assignments[id]}
+            </text>
+            <text x={coords[id].x} y={labelY} textAnchor="middle" fill="#e2e8f0" fontSize="10.5" fontWeight="600">
+              {id}
+            </text>
+          </g>
+        );
+      })}
     </svg>
   );
 };

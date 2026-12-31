@@ -146,11 +146,11 @@ const SystemStatus = () => {
                   BSS-TM Accept: <strong>{Math.round((cv.steering?.bss_tm_acceptance_rate ?? 0) * 100)}%</strong> ·
                   Coarse RTT Bin: <strong>{cv.rtt_bin_m || '—'}</strong>
                 </Typography>
-                <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
+                <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>
                   TCP/QUIC RTT Proxy: {cv.passive_inference?.estimated_tcp_quic_rtt_ms ?? '—'} ms ·
                   Retry Asymmetry: {cv.passive_inference?.retry_asymmetry}
                 </Typography>
-                <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1, fontWeight: 600 }}>
+                <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1, fontWeight: 600 }}>
                   Top 802.11k Neighbors:
                 </Typography>
                 {(cv.neighbor_rankings || []).slice(0, 2).map((nb) => (
@@ -170,10 +170,10 @@ const SystemStatus = () => {
             <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
               Tick: #{loops?.sim_tick ?? 0} · Sensing Airtime: {loops?.measured_sensing_airtime_percent ?? 0}%
             </Typography>
-            <Typography variant="caption" color="text.secondary" display="block">
+            <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>
               Fast Loop: {loops?.fast_loop_last_run || 'pending'}
             </Typography>
-            <Typography variant="caption" color="text.secondary" display="block">
+            <Typography variant="caption" color="text.secondary" component="div">
               Event Loop: {loops?.event_loop_last_run || 'none triggered'}
             </Typography>
           </Paper>

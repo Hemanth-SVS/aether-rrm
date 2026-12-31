@@ -46,7 +46,7 @@ const MainLayout = () => {
         <Toolbar sx={{ gap: 1.5 }}>
           <WifiIcon />
           <Typography variant="h6" noWrap component="div" sx={{ fontWeight: 700 }}>
-            RRM-Plus — Client-Centric Wi-Fi RRM
+            AetherRRM — Client-Centric Wi-Fi RRM
           </Typography>
           <Chip size="small" label="v2.0" sx={{ bgcolor: 'rgba(255,255,255,0.16)', color: '#fff', fontFamily: 'monospace' }} />
           <Box sx={{ flexGrow: 1 }} />
@@ -80,7 +80,11 @@ const MainLayout = () => {
                   <ListItemIcon sx={{ minWidth: 38 }}>{item.icon}</ListItemIcon>
                   <ListItemText
                     primary={item.label}
-                    primaryTypographyProps={{ fontSize: '0.88rem', fontWeight: location.pathname === item.path ? 700 : 500 }}
+                    slotProps={{
+                      primary: {
+                        sx: { fontSize: '0.88rem', fontWeight: location.pathname === item.path ? 700 : 500 },
+                      },
+                    }}
                   />
                 </ListItemButton>
               </ListItem>
@@ -88,10 +92,10 @@ const MainLayout = () => {
           </List>
           <Divider sx={{ my: 2 }} />
           <Box sx={{ px: 2.5, pb: 2 }}>
-            <Typography variant="caption" color="text.secondary" display="block" sx={{ fontWeight: 600 }}>
+            <Typography variant="caption" color="text.secondary" component="div" sx={{ fontWeight: 600, mb: 0.5 }}>
               Simulation-First Prototype
             </Typography>
-            <Typography variant="caption" color="text.disabled" display="block">
+            <Typography variant="caption" color="text.disabled" component="div">
               Arista H4 TechMeet14 Closed-Loop Modular Monolith
             </Typography>
           </Box>
