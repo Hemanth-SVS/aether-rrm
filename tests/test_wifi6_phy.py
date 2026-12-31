@@ -1,7 +1,9 @@
 import pytest
-from src.realistic_simulator.wifi6_phy import WiFi6Phy, WiFi6PhyConfig
-from src.realistic_simulator.link_adaptation import LinkAdaptation
+
 from src.realistic_simulator.constants import MCS_TABLE
+from src.realistic_simulator.link_adaptation import LinkAdaptation
+from src.realistic_simulator.wifi6_phy import WiFi6Phy, WiFi6PhyConfig
+
 
 def test_wifi6_phy_hierarchy_allocations():
     # 20 MHz
@@ -35,7 +37,7 @@ def test_link_adaptation():
     assert mcs_poor.index == 0
 
 def test_phy_rate_computation():
-    la = LinkAdaptation(max_spatial_streams=2)
+    LinkAdaptation(max_spatial_streams=2)
     
     # Test known rate: MCS 11, 80 MHz, 2SS, 0.8 us GI
     # Nsd = 980

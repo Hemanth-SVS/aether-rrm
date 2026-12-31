@@ -1,11 +1,13 @@
+import datetime
 import os
 import sys
-import datetime
+
 import pandas as pd
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from src.analytics.change_detection import ChangeDetectionEngine
+
 
 def run_validation():
     engine = ChangeDetectionEngine()

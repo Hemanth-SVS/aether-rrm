@@ -1,6 +1,8 @@
 import pytest
+
 from src.realistic_simulator.mac_layer import MacLayer
 from src.realistic_simulator.wifi6_phy import PhyResult
+
 
 def test_average_backoff():
     mac = MacLayer()

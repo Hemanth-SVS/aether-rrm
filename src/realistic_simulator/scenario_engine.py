@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from typing import Optional, Tuple
+
 from src.realistic_simulator.models import InterferenceEvent
+
 
 @dataclass
 class Scenario:

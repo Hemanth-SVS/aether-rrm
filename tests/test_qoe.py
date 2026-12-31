@@ -1,5 +1,7 @@
 import pytest
+
 from src.realistic_simulator.qoe import QoEEngine
+
 
 def test_normalize_metric():
     qoe = QoEEngine()

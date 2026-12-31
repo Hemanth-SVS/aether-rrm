@@ -1,17 +1,19 @@
+import datetime
 import os
 import sys
-import datetime
 import unittest
+
 import pandas as pd
 
 # Adjust path to import from src
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from src.database.connection import SessionLocal, init_db, Base, engine
-from src.database.models import Telemetry, Alert, Recommendation
 from src.analytics.change_detection import ChangeDetectionEngine
 from src.analytics.policy_engine import RRMPolicyEngine
+from src.database.connection import SessionLocal, init_db
+from src.database.models import Alert, Recommendation, Telemetry
 from src.time_utils import utcnow
+
 
 class TestRRMComponentIntegration(unittest.TestCase):
     """Integration and Unit checks for database, change detection, and policies."""

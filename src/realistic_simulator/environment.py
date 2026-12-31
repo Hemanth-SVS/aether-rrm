@@ -23,10 +23,10 @@ from dataclasses import dataclass, field
 from typing import List, Optional, Tuple
 
 from src.realistic_simulator.constants import (
-    WallMaterial,
     WALL_ATTENUATION_DB,
     EnvironmentType,
     InterferenceType,
+    WallMaterial,
 )
 
 logger = logging.getLogger("RRM.Environment")

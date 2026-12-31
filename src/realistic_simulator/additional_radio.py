@@ -21,7 +21,7 @@ import logging
 import math
 import random
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 from src.realistic_simulator.constants import (
     BANDWIDTH_PARAMS,

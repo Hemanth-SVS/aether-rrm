@@ -6,7 +6,6 @@ Currently implements a deterministic threshold-based algorithm. In the end-term,
 this interface can be replaced with RL or Bayesian optimization.
 """
 
-from typing import Optional
 
 from src.realistic_simulator.constants import MCS_TABLE, MCSEntry
 

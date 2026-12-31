@@ -1,11 +1,13 @@
+import math
 import os
 import sys
-import math
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from src.realistic_simulator.models import APState, ClientState
-from src.realistic_simulator.telemetry_simulator import TelemetrySimulator
 from src.realistic_simulator.scenario_engine import ScenarioEngine
+from src.realistic_simulator.telemetry_simulator import TelemetrySimulator
+
 
 def test_formulas():
     ap = APState(ap_id="TEST", channel=36, channel_width=40, base_noise=-95.0, x=0.0, y=0.0, tx_power_dbm=20.0, freq_mhz=5180.0)

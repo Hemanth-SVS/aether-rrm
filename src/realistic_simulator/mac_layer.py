@@ -15,18 +15,17 @@ Sources:
     - IEEE 802.11ax-2021 Section 27.3
 """
 
-from typing import Optional
 from dataclasses import dataclass
 
 from src.realistic_simulator.constants import (
-    SLOT_TIME_US,
-    SIFS_DURATION_US,
+    ACK_FRAME_DURATION_US,
+    CW_MAX,
+    CW_MIN,
     DIFS_DURATION_US,
     HE_PREAMBLE_DURATION_US,
     PHY_HEADER_DURATION_US,
-    ACK_FRAME_DURATION_US,
-    CW_MIN,
-    CW_MAX,
+    SIFS_DURATION_US,
+    SLOT_TIME_US,
 )
 from src.realistic_simulator.wifi6_phy import PhyResult
 

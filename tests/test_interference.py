@@ -1,8 +1,10 @@
 import pytest
-from src.realistic_simulator.environment import WirelessEnvironment, InterferenceSource, Point
-from src.realistic_simulator.propagation import PropagationEngine
+
 from src.realistic_simulator.constants import InterferenceType
+from src.realistic_simulator.environment import InterferenceSource, Point, WirelessEnvironment
 from src.realistic_simulator.interference import InterferenceEngine
+from src.realistic_simulator.propagation import PropagationEngine
+
 
 def test_frequency_overlap():
     env = WirelessEnvironment()

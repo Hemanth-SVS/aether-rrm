@@ -1,7 +1,7 @@
-import pytest
 from src.realistic_simulator.models import APState, ClientState
-from src.realistic_simulator.telemetry_simulator import TelemetrySimulator
 from src.realistic_simulator.scenario_engine import ScenarioEngine
+from src.realistic_simulator.telemetry_simulator import TelemetrySimulator
+
 
 def test_telemetry_generation():
     # Setup AP and Client

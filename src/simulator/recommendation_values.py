@@ -4,7 +4,6 @@ from typing import Tuple
 
 from src.realistic_simulator.models import APState
 
-
 CHANNELS_2_4_GHZ = (1, 6, 11)
 CHANNELS_5_GHZ = (36, 40, 44, 48, 149, 153, 157, 161)
 

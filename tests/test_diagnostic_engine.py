@@ -1,5 +1,7 @@
 import unittest
+
 from src.realistic_simulator.recommendation_engine import DiagnosticEngine
+
 
 class TestDiagnosticEngine(unittest.TestCase):
     def setUp(self):

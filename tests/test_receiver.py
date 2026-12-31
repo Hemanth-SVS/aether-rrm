@@ -1,5 +1,7 @@
 import pytest
+
 from src.realistic_simulator.receiver import ReceiverModel
+
 
 def test_thermal_noise_floor():
     rx = ReceiverModel(noise_figure_db=5.0)

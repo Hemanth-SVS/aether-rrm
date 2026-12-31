@@ -2,32 +2,40 @@ import math
 import random
 from typing import List, Optional
 
-from src.realistic_simulator.models import (
-    APState, ClientState, QoE, InterferenceEvent, TelemetryRecord,
-    PhyMetrics, APDigitalTwin, ClientDigitalTwin
-)
-from src.realistic_simulator.recommendation_engine import RecommendationEngine
-from src.realistic_simulator.scenario_engine import Scenario
-
-# Import our new Physics & Protocol Engines (Iterations 1 & 2)
-from src.realistic_simulator.environment import WirelessEnvironment, Point, create_office_environment, InterferenceSource
-from src.realistic_simulator.propagation import PropagationEngine
+from src.realistic_simulator.additional_radio import SensingRadio
 from src.realistic_simulator.channel import ChannelModel
-from src.realistic_simulator.interference import InterferenceEngine
-from src.realistic_simulator.receiver import ReceiverModel
-from src.realistic_simulator.link_adaptation import LinkAdaptation
-from src.realistic_simulator.wifi6_phy import WiFi6Phy
-from src.realistic_simulator.mac_layer import MacLayer
-from src.realistic_simulator.traffic_model import TrafficModel
-from src.realistic_simulator.qoe import QoEEngine
 from src.realistic_simulator.constants import (
     InterferenceType,
-    channel_to_freq_mhz,
     channel_overlap_fraction,
+    channel_to_freq_mhz,
     dbm_to_mw,
     mw_to_dbm,
 )
-from src.realistic_simulator.additional_radio import SensingRadio
+
+# Import our new Physics & Protocol Engines (Iterations 1 & 2)
+from src.realistic_simulator.environment import (
+    InterferenceSource,
+    Point,
+    WirelessEnvironment,
+    create_office_environment,
+)
+from src.realistic_simulator.interference import InterferenceEngine
+from src.realistic_simulator.link_adaptation import LinkAdaptation
+from src.realistic_simulator.mac_layer import MacLayer
+from src.realistic_simulator.models import (
+    APState,
+    ClientState,
+    QoE,
+    TelemetryRecord,
+)
+from src.realistic_simulator.propagation import PropagationEngine
+from src.realistic_simulator.qoe import QoEEngine
+from src.realistic_simulator.receiver import ReceiverModel
+from src.realistic_simulator.recommendation_engine import RecommendationEngine
+from src.realistic_simulator.scenario_engine import Scenario
+from src.realistic_simulator.traffic_model import TrafficModel
+from src.realistic_simulator.wifi6_phy import WiFi6Phy
+
 
 class TelemetrySimulator:
     """
@@ -261,7 +269,6 @@ class TelemetrySimulator:
             snr_db = self.receiver.compute_snr(rssi_dbm, base_noise_dbm)
 
             # Sum measured noise power (thermal noise + interference)
-            from src.realistic_simulator.constants import dbm_to_mw
             total_noise_floor_mw += dbm_to_mw(base_noise_dbm) + sum(dbm_to_mw(p) for p in intf_powers)
 
             # 3. PHY / Link Adaptation
@@ -319,7 +326,6 @@ class TelemetrySimulator:
         avg_wall_loss = total_wall_loss / client_count
         avg_qoe_score = total_qoe_score / client_count
 
-        from src.realistic_simulator.constants import mw_to_dbm
         avg_noise_floor = mw_to_dbm(total_noise_floor_mw / client_count)
 
         has_active_interference = (scenario is not None and scenario.interference is not None and scenario.interference.active)

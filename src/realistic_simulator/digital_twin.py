@@ -5,10 +5,9 @@ Maintains the single source of truth for the physical and MAC state of the netwo
 Used by the TelemetrySimulator to generate metrics.
 """
 
-from typing import Dict
 import logging
 
-from src.realistic_simulator.models import DigitalTwinState, APDigitalTwin, ClientDigitalTwin, ChannelStateTwin, APState, ClientState
+from src.realistic_simulator.models import APDigitalTwin, APState, ClientDigitalTwin, ClientState, DigitalTwinState
 
 logger = logging.getLogger("RRM.DigitalTwin")
 

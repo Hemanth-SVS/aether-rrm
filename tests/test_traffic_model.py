@@ -1,7 +1,9 @@
 import pytest
+
+from src.realistic_simulator.mac_layer import MacResult
 from src.realistic_simulator.traffic_model import TrafficModel
 from src.realistic_simulator.wifi6_phy import PhyResult
-from src.realistic_simulator.mac_layer import MacResult
+
 
 def test_mathis_tcp_throughput():
     tm = TrafficModel(mss_bytes=1460)

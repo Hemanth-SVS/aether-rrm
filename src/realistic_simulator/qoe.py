@@ -9,7 +9,7 @@ Sources:
     - ITU-T G.107 (E-model for voice quality).
 """
 
-from src.realistic_simulator.constants import ApplicationType, QOE_APP_WEIGHTS
+from src.realistic_simulator.constants import QOE_APP_WEIGHTS, ApplicationType
 from src.realistic_simulator.models import QoE
 
 
@@ -36,20 +36,27 @@ class QoEEngine:
         """
         if best < worst:
             # E.g., Latency: lower is better
-            if value <= best: return 1.0
-            if value >= worst: return 0.0
+            if value <= best:
+                return 1.0
+            if value >= worst:
+                return 0.0
             return 1.0 - ((value - best) / (worst - best))
         else:
             # E.g., Throughput: higher is better
-            if value >= best: return 1.0
-            if value <= worst: return 0.0
+            if value >= best:
+                return 1.0
+            if value <= worst:
+                return 0.0
             return (value - worst) / (best - worst)
 
     def get_category(self, score: float) -> str:
         """Maps a 0-100 score to a category string."""
-        if score >= self.excellent_threshold: return "Excellent"
-        if score >= self.good_threshold: return "Good"
-        if score >= self.fair_threshold: return "Fair"
+        if score >= self.excellent_threshold:
+            return "Excellent"
+        if score >= self.good_threshold:
+            return "Good"
+        if score >= self.fair_threshold:
+            return "Fair"
         return "Poor"
 
     def compute_qoe(

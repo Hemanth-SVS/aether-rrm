@@ -11,17 +11,16 @@ Sources:
     - IEEE 802.11ax-2021 (Wi-Fi 6) standard specification.
 """
 
-from typing import Dict, List, Protocol
 import math
+from typing import Dict, List, Protocol
 
 from src.realistic_simulator.constants import (
     BANDWIDTH_PARAMS,
-    SUBCARRIER_SPACING_KHZ,
     OFDM_DATA_SYMBOL_DURATION_US,
     MCSEntry,
-    SubcarrierAllocation
+    SubcarrierAllocation,
 )
-from src.realistic_simulator.models import ClientState, APState
+from src.realistic_simulator.models import APState, ClientState
 
 
 class WiFi6PhyConfig:

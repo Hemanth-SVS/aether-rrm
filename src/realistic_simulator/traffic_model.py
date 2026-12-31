@@ -21,8 +21,8 @@ Sources:
 import math
 from dataclasses import dataclass
 
-from src.realistic_simulator.wifi6_phy import PhyResult
 from src.realistic_simulator.mac_layer import MacResult
+from src.realistic_simulator.wifi6_phy import PhyResult
 
 
 @dataclass

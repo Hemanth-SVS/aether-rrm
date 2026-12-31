@@ -14,7 +14,7 @@ Sources:
 
 import math
 from enum import Enum
-from typing import NamedTuple, Dict, List, Tuple
+from typing import Dict, List, NamedTuple, Tuple
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Physical Constants

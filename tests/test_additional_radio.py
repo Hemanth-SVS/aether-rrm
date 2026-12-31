@@ -1,9 +1,10 @@
-import pytest
-from src.realistic_simulator.additional_radio import SensingRadio, SpectrumSnapshot
-from src.realistic_simulator.environment import (
-    WirelessEnvironment, Point, InterferenceSource, create_office_environment,
-)
+from src.realistic_simulator.additional_radio import SensingRadio
 from src.realistic_simulator.constants import InterferenceType
+from src.realistic_simulator.environment import (
+    InterferenceSource,
+    Point,
+    create_office_environment,
+)
 
 
 def test_fft_sweep_clean_channel():

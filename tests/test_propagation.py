@@ -1,7 +1,9 @@
 import pytest
-from src.realistic_simulator.constants import WallMaterial, EnvironmentType
-from src.realistic_simulator.environment import WirelessEnvironment, Point, Wall, Obstacle
+
+from src.realistic_simulator.constants import WallMaterial
+from src.realistic_simulator.environment import Obstacle, Point, Wall, WirelessEnvironment
 from src.realistic_simulator.propagation import PropagationEngine
+
 
 def test_free_space_path_loss():
     env = WirelessEnvironment()
@@ -30,7 +32,7 @@ def test_wall_attenuation():
     env.walls.append(Wall(Point(5, 0), Point(5, 10), WallMaterial.DRYWALL, attenuation_db=4.0))
     env.walls.append(Wall(Point(7, 0), Point(7, 10), WallMaterial.CONCRETE, attenuation_db=18.0))
     
-    prop = PropagationEngine(env)
+    PropagationEngine(env)
     
     # Path with no walls
     loss_clear = env.total_wall_attenuation(Point(0, 5), Point(4, 5))
@@ -47,7 +49,7 @@ def test_wall_attenuation():
 def test_obstacle_attenuation():
     env = WirelessEnvironment()
     env.obstacles.append(Obstacle(Point(5, 5), 2.0, 2.0, WallMaterial.WOOD))
-    prop = PropagationEngine(env)
+    PropagationEngine(env)
     
     # Crossing the obstacle
     loss = env.total_wall_attenuation(Point(0, 5), Point(10, 5))

@@ -1,4 +1,4 @@
-name: RRM-Plus CI
+name: AetherRRM CI
 
 on:
   push:

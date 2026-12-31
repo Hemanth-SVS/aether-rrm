@@ -1,5 +1,6 @@
 from src.realistic_simulator.recommendation_engine import Diagnosis
 
+
 def generate_executive_summary(diagnosis: Diagnosis, telemetry: dict) -> str:
     """
     Produces a dynamic executive summary based on the diagnosis and telemetry values.

@@ -6,12 +6,11 @@ and non-WiFi external interference sources (Microwave, Bluetooth).
 Incorporates duty cycle and bandwidth overlap calculations.
 """
 
-from typing import List, Optional
 import math
+from typing import List
 
-from src.realistic_simulator.environment import WirelessEnvironment, InterferenceSource
+from src.realistic_simulator.environment import Point, WirelessEnvironment
 from src.realistic_simulator.propagation import PropagationEngine
-from src.realistic_simulator.constants import InterferenceType, CHANNEL_TO_FREQ_MHZ
 
 
 class InterferenceEngine:

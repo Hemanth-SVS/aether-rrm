@@ -12,11 +12,7 @@ Sources:
 import math
 from typing import List
 
-from src.realistic_simulator.constants import (
-    THERMAL_NOISE_DENSITY_DBM_HZ,
-    linear_to_db,
-    dbm_to_mw
-)
+from src.realistic_simulator.constants import THERMAL_NOISE_DENSITY_DBM_HZ, dbm_to_mw, linear_to_db
 
 
 class ReceiverModel:

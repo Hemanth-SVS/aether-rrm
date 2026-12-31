@@ -1,6 +1,9 @@
-import pytest
 import math
+
+import pytest
+
 from src.realistic_simulator.channel import ChannelModel
+
 
 def test_shadow_fading():
     channel = ChannelModel()

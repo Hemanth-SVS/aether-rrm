@@ -1,9 +1,6 @@
-import pytest
 import pandas as pd
-import numpy as np
-from src.analytics.change_detection import (
-    ChangeDetectionEngine, AlarmHysteresis, EWMADetector, CUSUMDetector
-)
+
+from src.analytics.change_detection import AlarmHysteresis, ChangeDetectionEngine
 
 
 def test_alarm_hysteresis_activation():

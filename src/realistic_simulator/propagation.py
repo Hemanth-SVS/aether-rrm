@@ -15,10 +15,9 @@ Sources:
 """
 
 import math
-from typing import List
 
 from src.realistic_simulator.constants import SPEED_OF_LIGHT_MPS
-from src.realistic_simulator.environment import WirelessEnvironment, Point
+from src.realistic_simulator.environment import Point, WirelessEnvironment
 
 
 class PropagationEngine:
