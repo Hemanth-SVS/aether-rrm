@@ -43,3 +43,11 @@ exclude = [".venv", "frontend", "artifacts", "migrations/versions"]
 [tool.ruff.lint]
 select = ["E", "F", "I"]
 ignore = ["E501"]
+
+[tool.mypy]
+plugins = ["pydantic.mypy"]
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["src.realistic_simulator.*", "src.simulator.*"]
+follow_imports = "silent"

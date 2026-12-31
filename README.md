@@ -3,7 +3,7 @@
 [![CI](https://github.com/Hemanth-SVS/aether-rrm/actions/workflows/ci.yml/badge.svg)](https://github.com/Hemanth-SVS/aether-rrm/actions/workflows/ci.yml)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
 ![React 19](https://img.shields.io/badge/react-19-61dafb)
-![Tests](https://img.shields.io/badge/pytest-82%20passed%20%7C%2085%25%20cov-brightgreen)
+![Tests](https://img.shields.io/badge/pytest-103%20passed%20%7C%2091.21%25%20cov-brightgreen)
 ![Classifier](https://img.shields.io/badge/classifier%20v3.0-9%2F9%20stress%20tests%20%7C%20ECE%200.022-success)
 ![Lint](https://img.shields.io/badge/ruff%20%26%20eslint-0%20errors-success)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
@@ -14,16 +14,22 @@
 
 ---
 
-## Live Dashboard Screenshots
+## Operator console
 
-### NOC Overview — Live SSE Telemetry, QoE Gauge & Recommendations
-![AetherRRM NOC Overview](docs/images/overview.png)
+The console uses strict TypeScript, React 19 and Vite 8. Every capture below comes from the FastAPI digital twin. The stream reports simulator activity. No physical AP pilot or recorded IQ data is represented.
 
-### Sensing & Multi-Label Classifier (`v3.0.0`) — D-UCB1 Dwell, TinyML MLP & Stress Metrics
-![AetherRRM Sensing and Classifier](docs/images/sensing_classifier.png)
+![Overview with the sampled FFT, time series and radio inspector](docs/images/overview.png)
 
-### Bayesian Optimization & Spatial Graph Coloring Planner
-![AetherRRM BO and Graph Plan](docs/images/bo_graph_plan.png)
+| Workflow | Screenshots |
+| --- | --- |
+| Overview | [Causal metric chain](docs/images/chain.png) · [Mobile inspector](docs/images/mobile-inspector.png) |
+| Sensing & ML | [D-UCB1, calibration and multi-emitter scorecard](docs/images/sensing_classifier.png) |
+| Planner & Audit | [Dry run](docs/images/dry-run.png) · [Commit](docs/images/commit.png) · [Rollback and chain verification](docs/images/rollback.png) |
+| BO & Graph | [Convergence and coupling](docs/images/bo_graph_plan.png) |
+| A/B & Replay | [Paired KPIs, SLO failures and policy YAML](docs/images/experiments.png) |
+| Client View & Fleet | [Neighbors, privacy, loop times and jobs](docs/images/fleet.png) |
+
+[Verification and deployment notes](docs/VERIFICATION.md) cover the isolated browser suite, schema generation, single-worker deployment and lockfile updates.
 
 ---
 
@@ -61,10 +67,10 @@ Full visual system architecture, sequence diagrams, ER schema, and enterprise sc
 
 | Check | Result | Command / Source |
 | :--- | :--- | :--- |
-| **Backend tests & coverage** | **82 passed, 0 failed** · **85% total coverage** | `pytest --cov=src` |
+| **Backend tests & coverage** | **103 passed, 0 failed** · **91.21% total coverage** | `pytest --cov=src` |
 | **Backend lint** | **0 errors** | `ruff check` |
-| **Frontend lint & build** | **0 errors, 0 warnings** · Vite build **1.23 s** | `npm run lint && npm run build` |
-| **Alembic migration** | `0001_initial_schema` applies cleanly on SQLite WAL & Postgres | `alembic upgrade head` |
+| **Frontend lint & build** | **0 errors, 0 warnings** · six Vitest tests · three Playwright viewports | `npx tsc --noEmit && npm run lint && npm test && npm run build && npm run e2e` |
+| **Alembic migration** | `0001_initial_schema` applies cleanly on isolated SQLite | `alembic upgrade head` |
 | **Non-Wi-Fi classifier (`v3.0.0`, multi-label BCE)** | **9/9 stress tests PASS** (clean FPR **0.0%**, 40/80 MHz MW **100%**, Wi-Fi+BLE **100%**, OOD abstention **100%**) · **85.0% macro-F1 · 88.0% micro-F1 · 94.3% Hamming acc · ECE 0.0216** · **0.0015 ms/sample · 17.9 KB** | `artifacts/models/interference_classifier_meta.json` |
 | **24h dual-twin replay (seed 42, 3 APs, 720 steps)** | Avg QoE **47.01 → 61.66 (+31.17%)**, 95% CI `[+13.48, +15.80]` · P95 retry **0.631 → 0.464 (-26.55%)** · Avg throughput **4.03 → 6.09 Mbps (+51.30%)** · Sensing airtime **0.033% (<2% PASS)** · **24 commits, 69 blocked by guardrails, 19 auto-rollbacks** | `artifacts/replay/replay_24h_2026-12-31T20-38-55.174038.json` |
 
@@ -108,9 +114,9 @@ aether-rrm/
 │   ├── jobs.py                     # Bounded thread-pool async job queue persisted in DB
 │   ├── observability.py            # Structured JSON logs + request IDs + Prometheus metrics
 │   └── security.py                 # JWT/API-key RBAC, rate limiter, HMAC pseudonymization, RTT bins
-├── frontend/                       # React 19 + Vite 8 + MUI 9 + Recharts 3 NOC dashboard (6 pages)
+├── frontend/                       # Strict TypeScript + React 19 + Vite 8 NOC console (6 pages)
 ├── scripts/                        # setup.ps1, start-core.ps1, start-frontend.ps1, replay_24h.py, test-all.ps1
-├── tests/                          # Isolated temp-DB conftest + 82 unit/integration/contract/concurrency tests
+├── tests/                          # Isolated temp-DB conftest + 103 unit/integration/contract/concurrency tests
 ├── artifacts/
 │   ├── models/                     # Persisted MLP v3.0 weights (.npz) & held-out metadata JSON
 │   └── replay/                     # Verified dual-twin 24h replay JSON report
@@ -171,10 +177,10 @@ powershell -ExecutionPolicy Bypass -File scripts\test-all.ps1
 | Group | Method & Path | Purpose | Min Role |
 | :--- | :--- | :--- | :--- |
 | Operations | `GET /health/live`, `GET /health/ready`, `GET /ops/metrics` | K8s probes & Prometheus operational metrics | Public |
-| Stream | `GET /api/v1/stream` | Server-Sent Events live telemetry & rollback push | Public |
+| Stream | `GET /api/v1/stream` | Server-Sent Events live telemetry & rollback push | `viewer` |
 | Telemetry | `GET /api/v1/telemetry`, `/alerts`, `/ap-status`, `/recommendations` | Paginated feeds & grouped fleet scorecard | `viewer` |
 | Sensing & ML | `GET /api/v1/sensing`, `/sensing/schedule`, `POST /sensing/observe` | FFT snapshots, read-only D-UCB1 schedule, feedback | `viewer` / `operator` |
-| Classifier | `GET /api/v1/classifier/metrics`, `POST /classifier/retrain` | Cached held-out metrics (`<1 ms`), retrain MLP | `viewer` / `admin` |
+| Classifier | `GET /api/v1/classifier/metrics`, `POST /classifier/predict`, `POST /classifier/retrain` | Cached metrics, bounded FFT inference, admin retraining | `viewer` / `admin` |
 | Client View | `GET /api/v1/client_view` | 802.11k/v neighbors, BSS-TM, RTT bins, HMAC privacy | `viewer` |
 | Planner | `GET /api/v1/planner/propose`, `POST /commit`, `POST /rollback`, `GET /audit` | Guardrailed closed-loop control + SHA-256 chain check | `viewer` / `operator` |
 | Optimization | `POST /api/v1/optimizer/bo`, `GET /planner/global` | Physics-backed GP-BO & spatial graph coloring | `operator` / `viewer` |
@@ -192,7 +198,7 @@ powershell -ExecutionPolicy Bypass -File scripts\test-all.ps1
 Copy `.env.example` to `.env` for custom local settings. When `RRM_ENV=production`:
 - `RRM_DEV_AUTH_BYPASS` is **always ignored**.
 - `RRM_JWT_SECRET` is **mandatory** (startup fails fast if missing).
-- Every endpoint requires a valid `Authorization: Bearer <jwt>` or `X-API-Key` header matching the minimum RBAC role.
+- Versioned control-plane endpoints, including SSE, require a valid `Authorization: Bearer <jwt>` or `X-API-Key` header matching the minimum RBAC role.
 - Mutating endpoints apply per-IP sliding-window rate limiting; body size is capped at 1 MB; CORS uses explicit allow-lists; responses attach `X-Request-ID`, `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy`.
 
 ---

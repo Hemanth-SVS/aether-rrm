@@ -35,6 +35,13 @@ if (-not $SkipFrontend) {
         }
     }
 
+    npx tsc --noEmit
+    if ($LASTEXITCODE -ne 0) { throw "TypeScript check failed." }
+    npm test
+    if ($LASTEXITCODE -ne 0) { throw "Frontend tests failed." }
+    npm audit --omit=dev --audit-level=high
+    if ($LASTEXITCODE -ne 0) { throw "Dependency audit failed." }
+
     Write-Host "Running frontend lint..."
     npm run lint
     if ($LASTEXITCODE -ne 0) {

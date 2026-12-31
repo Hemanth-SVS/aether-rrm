@@ -10,8 +10,8 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt requirements.lock.txt ./
+RUN pip install --no-cache-dir -c requirements.lock.txt -r requirements.txt
 
 COPY alembic.ini pyproject.toml ./
 COPY config ./config
@@ -20,7 +20,7 @@ COPY src ./src
 COPY scripts ./scripts
 COPY artifacts/models ./artifacts/models
 
-RUN useradd --create-home --shell /bin/bash rrm && chown -R rrm:rrm /app
+RUN useradd --create-home --shell /bin/bash rrm && mkdir -p /app/data && chown -R rrm:rrm /app
 USER rrm
 
 EXPOSE 8000

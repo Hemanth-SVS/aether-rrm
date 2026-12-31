@@ -31,7 +31,7 @@ from sqlalchemy.orm import Session
 
 from src.analytics.audit_chain import GENESIS_HASH, compute_audit_hash
 from src.analytics.change_detection import ChangeDetectionEngine
-from src.analytics.controller_adapter import APConfigSnapshot
+from src.analytics.controller_adapter import APConfigSnapshot, SimulatedControllerAdapter
 from src.analytics.interference_classifier import extract_fft_features, get_classifier
 from src.analytics.policy_loader import load_guardrail_policy, load_privacy_policy
 from src.analytics.sensing_scheduler import MultiArmedBanditScheduler
@@ -272,6 +272,10 @@ class BackgroundSimulator:
             }
 
     # ── Execution loop ───────────────────────────────────────────────────────
+    @property
+    def control_lock(self):
+        return self._lock
+
     def step(self) -> None:
         t0 = time.perf_counter()
         db: Session = SessionLocal()
@@ -351,14 +355,12 @@ class BackgroundSimulator:
             post_avg_qoe = sum(r.qoe_score or 0.0 for r in post_rows) / len(post_rows)
             if post_avg_qoe < pre_row.qoe_score * (1.0 - degrade_pct / 100.0):
                 prev = audit.prev_snapshot
-                self.apply_ap_config(
-                    audit.ap_id,
-                    channel=prev.get("channel"),
-                    freq_mhz=prev.get("freq_mhz"),
-                    channel_width=prev.get("channel_width"),
-                    tx_power_dbm=prev.get("tx_power_dbm"),
-                    obss_pd_dbm=prev.get("obss_pd_dbm"),
-                )
+                adapter = SimulatedControllerAdapter(self)
+                current = adapter.get_config(audit.ap_id)
+                if audit.new_snapshot and (not current or current.to_dict() != audit.new_snapshot):
+                    continue
+                if not adapter.restore_config(audit.ap_id, APConfigSnapshot(**prev)):
+                    continue
                 last_audit = db.query(PlannerAudit).order_by(PlannerAudit.id.desc()).first()
                 prev_hash = last_audit.entry_hash if last_audit and last_audit.entry_hash else GENESIS_HASH
                 rb_token = f"rb-auto-{audit.id}-{int(now.timestamp())}"
@@ -398,7 +400,12 @@ class BackgroundSimulator:
                 )
                 audit.rolled_back_by_token = rb_token
                 db.add(rb_entry)
-                db.commit()
+                try:
+                    db.commit()
+                except Exception:
+                    if current:
+                        adapter.restore_config(current.ap_id, current)
+                    raise
                 PLANNER_ROLLBACKS_TOTAL.labels(source="auto_watchdog").inc()
                 self._publish("rollback", {"ap_id": audit.ap_id, "reason": reason, "token": rb_token})
 
@@ -505,6 +512,14 @@ class BackgroundSimulator:
                     ap_state.channel, ap_state.channel_width, sim.env, sim.ap_loc
                 )
                 ml_res = classifier.predict_detailed(extract_fft_features(live_snap))
+                # Preserve the exact classifier input separately from the sensing summary.
+                sensing_dict["classifier_sweep"] = {
+                    **live_snap.to_dict(),
+                    "noise_floor_dbm": live_snap.noise_floor_dbm,
+                    "bins": [b.power_dbm for b in live_snap.bins],
+                    "start_mhz": live_snap.bins[0].freq_mhz,
+                    "end_mhz": live_snap.bins[-1].freq_mhz,
+                }
                 sensing_dict["ml_classification"] = ml_res.to_dict()
                 sensing_dict["dwell_ms"] = dwell_ms
             measured_airtime_pct = self.sensing_scheduler.sensing_airtime_budget_percent()

@@ -25,6 +25,10 @@ test_env/
 # Frontend dependencies and generated output
 frontend/node_modules/
 frontend/dist/
+frontend/openapi.json
+frontend/playwright-report/
+frontend/test-results/
+frontend/captures/
 
 # Build output and editor/OS files
 build/

@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -17,13 +20,17 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements-dev.txt
+          pip install -c requirements.lock.txt -r requirements-dev.txt
       - name: Lint (ruff)
         run: ruff check src tests scripts
+      - run: mypy src/analytics src/api src/database src/security.py src/jobs.py src/observability.py
+      - run: bandit -r src -ll
+      - run: pip-audit
       - name: Run tests with coverage
         env:
           RRM_DISABLE_BACKGROUND_SIM: "true"
-        run: pytest --cov=src --cov-report=term-missing
+        run: pytest --cov=src --cov-report=term-missing --cov-fail-under=90
+      - run: git diff --exit-code -- artifacts/models
       - name: Verify Alembic migration cleanly creates schema
         env:
           DATABASE_URL: sqlite:///./ci_test.db
@@ -40,11 +47,40 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Check OpenAPI bindings
+        working-directory: .
+        run: |
+          pip install -c requirements.lock.txt -r requirements.txt
+          python -m scripts.export_openapi
+          npm --prefix frontend run schema
+          git diff --exit-code -- frontend/src/api.generated.ts
+      - run: npx tsc --noEmit
+      - run: npm test
       - run: npm run lint
       - run: npm run build
       - name: Dependency audit (high/critical)
-        run: npm audit --omit=dev --audit-level=high || true
+        run: npm audit --omit=dev --audit-level=high
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator-screenshots
+          path: frontend/captures/
+          retention-days: 7
+
+  containers:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        image: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f Dockerfile.${{ matrix.image }} -t aetherrrm-${{ matrix.image }} .

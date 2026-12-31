@@ -111,7 +111,7 @@ class InterferenceGraphPlanner:
         conflicts = 0
         for a in nodes:
             for bid in graph[a.ap_id]:
-                pair = tuple(sorted((a.ap_id, bid)))
+                pair = (min(a.ap_id, bid), max(a.ap_id, bid))
                 if pair in seen_pairs:
                     continue
                 seen_pairs.add(pair)
@@ -138,7 +138,7 @@ class InterferenceGraphPlanner:
         edges: List[Dict] = []
         for a in nodes:
             for bid in sorted(graph[a.ap_id]):
-                pair = tuple(sorted((a.ap_id, bid)))
+                pair = (min(a.ap_id, bid), max(a.ap_id, bid))
                 if pair in seen_edges:
                     continue
                 seen_edges.add(pair)

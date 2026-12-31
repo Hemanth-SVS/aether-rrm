@@ -24,8 +24,12 @@
 - External secret manager / KMS (Vault, AWS Secrets Manager) with automated JWT & privacy-salt rotation.
 - TLS termination at ingress / load balancer and mutual TLS to AP controllers.
 - Write-once external audit sink (SIEM / S3 Object Lock) backing the SHA-256 DB chain.
-- Automated `pip-audit` / `bandit` / Trivy container scans in CI.
+- Container vulnerability scanning in addition to the dependency and source scans.
 
-## Known Frontend Advisory Status
+## Verification and remaining limits
 
-Earlier audit noted a `react-router-dom` advisory affecting only React Server Components (RSC). This app is a pure client-rendered SPA (`BrowserRouter` + `Routes`) and never uses RSC/SSR APIs.
+Both the versioned and legacy stream routes check the viewer role before creating subscriptions. The console shares in-memory credentials across fetch requests and stream reconnects. Secrets stay out of URLs. Production startup explicitly checks the signing secret before database initialization. The dev-token endpoint returns 404 in production. An authenticated stream checks credentials on connection, so use bounded stream lifetimes at ingress for revocation-sensitive deployments.
+
+The frontend lockfile includes React Router DOM 7.18.8. Axios was removed. CI enforces the production npm audit, pip-audit, Bandit at medium severity and higher, mypy, and container builds. See [verification notes](VERIFICATION.md) for scope. Public health, documentation and metrics paths should be restricted at ingress where appropriate.
+
+Run a single API process per database for this embedded simulator and job pool. Controller writes and rollback are serialized against the watchdog. Failed audit writes attempt to restore the prior radio configuration. A process crash still requires operator reconciliation of radio state. The persisted audit chain is tamper-evident, and an independently stored head is needed to detect deletion of a suffix.

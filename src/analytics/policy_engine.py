@@ -77,11 +77,10 @@ class RRMPolicyEngine:
         if airtime >= HIGH_AIRTIME_UTILIZATION_THRESHOLD and retry_rate >= 0.10:
             # Recommend narrowing the width
             # Note: For simplicity in prototype, we represent width configurations as strings: "20MHz", "40MHz", "80MHz"
-            # In a real system, we track the current channel width. We assume a default starting width of 80MHz.
             return {
                 "ap_id": ap_id,
                 "action": "WIDTH_ADJUST",
-                "current_value": "80MHz",
+                "current_value": f"{telemetry.get('channel_width') or 80}MHz",
                 "recommended_value": "20MHz",
                 "confidence": 0.85,
                 "reason": f"High airtime utilization ({int(airtime*100)}%) and elevated retries. Reducing channel width to 20MHz increases signal robustness and reduces interference vulnerability."
@@ -91,7 +90,7 @@ class RRMPolicyEngine:
             return {
                 "ap_id": ap_id,
                 "action": "WIDTH_ADJUST",
-                "current_value": "20MHz",
+                "current_value": f"{telemetry.get('channel_width') or 20}MHz",
                 "recommended_value": "80MHz",
                 "confidence": 0.80,
                 "reason": f"Channel airtime utilization is low ({int(airtime*100)}%) with a light client load ({clients} clients). Increasing channel width to 80MHz to maximize client throughput capability."
@@ -108,7 +107,7 @@ class RRMPolicyEngine:
                 return {
                     "ap_id": ap_id,
                     "action": "POWER_ADJUST",
-                    "current_value": "14dBm",
+                    "current_value": f"{telemetry.get('tx_power') or 14:g}dBm",
                     "recommended_value": "20dBm",
                     "confidence": 0.80,
                     "reason": f"Average client RSSI ({rssi} dBm) or SNR ({snr} dB) is critically low. Increasing Tx power to 20dBm to restore coverage."
@@ -118,7 +117,7 @@ class RRMPolicyEngine:
                 return {
                     "ap_id": ap_id,
                     "action": "POWER_ADJUST",
-                    "current_value": "20dBm",
+                    "current_value": f"{telemetry.get('tx_power') or 20:g}dBm",
                     "recommended_value": "12dBm",
                     "confidence": 0.75,
                     "reason": f"High client density ({clients} clients) with highly redundant signal strength (RSSI: {rssi} dBm). Lowering Tx power to 12dBm to minimize co-channel interference with adjacent cells."

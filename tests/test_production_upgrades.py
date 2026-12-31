@@ -388,8 +388,8 @@ def test_ab_statistics_helpers():
 
 
 def test_frontend_api_js_matches_fastapi_openapi():
-    """Verify HTTP method + path pairs in frontend api.js exist in FastAPI OpenAPI."""
-    api_js = Path(__file__).resolve().parents[1] / "frontend" / "src" / "services" / "api.js"
+    """Verify HTTP method + path pairs in frontend api.ts exist in FastAPI OpenAPI."""
+    api_js = Path(__file__).resolve().parents[1] / "frontend" / "src" / "services" / "api.ts"
     text = api_js.read_text(encoding="utf-8")
     calls = re.findall(r"apiClient\.(get|post|put|delete)\(\s*['\"`]([^'\"`$]+)", text)
     assert len(calls) >= 15

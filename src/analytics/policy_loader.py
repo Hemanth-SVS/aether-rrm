@@ -11,6 +11,7 @@ import json
 import re
 from functools import lru_cache
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any, Dict, List, Optional
 
 import yaml
@@ -203,7 +204,20 @@ def save_policy(name: str, content: Dict[str, Any], policy_dir: Path | None = No
     base_dir = policy_dir or POLICY_DIR
     base_dir.mkdir(parents=True, exist_ok=True)
     path = base_dir / f"{safe_name}.yaml"
-    path.write_text(yaml.safe_dump(validated, sort_keys=False), encoding="utf-8")
+    # Replace only after a complete write so concurrent simulator reads see a valid document.
+    text = yaml.safe_dump(validated, sort_keys=False)
+    with NamedTemporaryFile(dir=base_dir, mode="w", encoding="utf-8", delete=False) as temp:
+        staged = Path(temp.name)
+        try:
+            temp.write(text)
+        except OSError:
+            temp.close()
+            staged.unlink(missing_ok=True)
+            raise
+    try:
+        staged.replace(path)
+    finally:
+        staged.unlink(missing_ok=True)
     clear_policy_cache()
     return path
 

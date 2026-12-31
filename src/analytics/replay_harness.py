@@ -18,6 +18,7 @@ from __future__ import annotations
 import copy
 import json
 import math
+import os
 import random
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -28,6 +29,7 @@ import pandas as pd
 from src.analytics.ab_experiment import bootstrap_diff_ci
 from src.analytics.bayesian_optimizer import SimpleBayesianOptimizer, simulator_qoe_objective
 from src.analytics.change_detection import ChangeDetectionEngine
+from src.analytics.controller_adapter import ReplayRadioStore, SimulatedControllerAdapter
 from src.analytics.interference_classifier import get_classifier
 from src.analytics.policy_engine import RRMPolicyEngine
 from src.analytics.policy_loader import (
@@ -59,7 +61,7 @@ class ReplayKPIReport:
     improvement: Dict[str, float]
     confidence_intervals_95: Dict[str, Optional[List[float]]]
     slo_attainment: Dict[str, bool]
-    operations: Dict[str, float]
+    operations: Dict[str, float | str]
     bayesian_optimization: Optional[Dict] = None
     seed: int = 42
     generated_at: str = field(default_factory=lambda: utcnow().isoformat())
@@ -242,6 +244,7 @@ def run_replay(
         base_aps.append(copy.deepcopy(st))
         pol_aps.append(copy.deepcopy(st))
 
+    adapter = SimulatedControllerAdapter(ReplayRadioStore(pol_aps))
     ap_meta: Dict[str, dict] = {
         ap.ap_id: {
             "base_clients": 8 + idx * 4,
@@ -324,11 +327,7 @@ def run_replay(
                 prev_cfg, commit_step, pre_qoe = pending
                 if step - commit_step >= rollback_obs_steps:
                     if pre_qoe > 0 and row_b["qoe_score"] < pre_qoe * (1.0 - gp.rollback.auto_revert_on_kpi_degrade_percent / 100.0):
-                        ap_b.channel = prev_cfg["channel"]
-                        ap_b.freq_mhz = prev_cfg["freq_mhz"]
-                        ap_b.channel_width = prev_cfg["channel_width"]
-                        ap_b.tx_power_dbm = prev_cfg["tx_power_dbm"]
-                        ap_b.obss_pd_dbm = prev_cfg["obss_pd_dbm"]
+                        adapter.restore_config(ap_b.ap_id, prev_cfg)
                         total_rollbacks += 1
                     meta["pending_rollback"] = None
 
@@ -397,26 +396,9 @@ def run_replay(
                 total_blocked += 1
                 continue
 
-            prev_snapshot = {
-                "channel": ap_b.channel,
-                "freq_mhz": ap_b.freq_mhz,
-                "channel_width": ap_b.channel_width,
-                "tx_power_dbm": ap_b.tx_power_dbm,
-                "obss_pd_dbm": ap_b.obss_pd_dbm,
-            }
-            if action == "CHANNEL_CHANGE":
-                new_ch = int(proposed_val)
-                ap_b.channel = new_ch
-                ap_b.freq_mhz = channel_to_freq_mhz(new_ch)
-            elif action == "WIDTH_ADJUST":
-                w = int(str(proposed_val).replace("MHz", ""))
-                ap_b.channel_width = w
-            elif action in {"POWER_ADJUST", "POWER_INCREASE"}:
-                p = float(str(proposed_val).replace("dBm", ""))
-                ap_b.tx_power_dbm = p
-            else:
+            if action not in {"CHANNEL_CHANGE", "WIDTH_ADJUST", "POWER_ADJUST", "POWER_INCREASE"}:
                 continue
-
+            prev_snapshot, _ = adapter.apply_action(ap_b.ap_id, action, proposed_val)
             meta["commit_steps"].append(step)
             meta["pending_rollback"] = (prev_snapshot, step, row_b["qoe_score"])
             domain_commits_recent += 1
@@ -476,8 +458,8 @@ def run_replay(
         with_policy=with_policy,
         improvement=improvement,
         confidence_intervals_95={
-            "qoe_delta": [qoe_lo, qoe_hi] if qoe_lo is not None else None,
-            "retry_rate_delta": [retry_lo, retry_hi] if retry_lo is not None else None,
+            "qoe_delta": [qoe_lo, qoe_hi] if qoe_lo is not None and qoe_hi is not None else None,
+            "retry_rate_delta": [retry_lo, retry_hi] if retry_lo is not None and retry_hi is not None else None,
         },
         slo_attainment=slo_attainment,
         operations={
@@ -495,7 +477,7 @@ def run_replay(
 
 
 def save_report(report: ReplayKPIReport, output_dir: Optional[str] = None) -> Path:
-    out = Path(output_dir or Path(__file__).resolve().parents[2] / "artifacts" / "replay")
+    out = Path(output_dir or os.getenv("RRM_REPLAY_DIR") or Path(__file__).resolve().parents[2] / "artifacts" / "replay")
     out.mkdir(parents=True, exist_ok=True)
     filename = f"replay_{int(report.duration_hours)}h_{report.generated_at.replace(':', '-')}.json"
     path = out / filename

@@ -26,6 +26,7 @@ class ChannelArm:
     pulls: int = 0
     discounted_pulls: float = 0.0
     discounted_reward: float = 0.0
+    last_dwell_ms: Optional[float] = None
     last_busy_fraction: float = 0.0
     last_interferer_count: int = 0
     is_dfs: bool = False
@@ -120,6 +121,7 @@ class MultiArmedBanditScheduler:
             self._total_discounted_pulls += 1.0
 
             effective_dwell = float(dwell_ms if dwell_ms is not None else self.base_dwell_ms)
+            target.last_dwell_ms = effective_dwell
             self._scan_history.append((effective_dwell, max(1000.0, period_ms)))
 
     def _ucb_score(self, arm: ChannelArm) -> float:
@@ -134,6 +136,7 @@ class MultiArmedBanditScheduler:
             {
                 "channel": arm.channel,
                 "pulls": arm.pulls,
+                "last_dwell_ms": arm.last_dwell_ms,
                 "discounted_pulls": round(arm.discounted_pulls, 3),
                 "mean_reward": round(arm.mean_reward, 4),
                 "last_busy_fraction": round(arm.last_busy_fraction, 4),

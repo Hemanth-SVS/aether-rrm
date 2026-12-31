@@ -407,7 +407,9 @@ def _stratified_combo_split(
         key = tuple(int(v) for v in row)
         buckets.setdefault(key, []).append(i)
 
-    tr_idx, va_idx, te_idx = [], [], []
+    tr_idx: list[int] = []
+    va_idx: list[int] = []
+    te_idx: list[int] = []
     for idxs in buckets.values():
         arr = np.array(idxs)
         rng.shuffle(arr)
@@ -994,8 +996,8 @@ def get_classifier(force_retrain: bool = False) -> LightweightInterferenceClassi
 
 
 def get_cached_classifier_metrics() -> ClassifierMetrics:
-    model = get_classifier()
-    if model.metrics is None:
-        model = get_classifier(force_retrain=True)
-    assert model.metrics is not None
+    # Cold reads may load a persisted artifact but must never train or generate sweeps.
+    model = _default_classifier or LightweightInterferenceClassifier.load()
+    if model is None or model.metrics is None:
+        raise RuntimeError("Classifier metrics unavailable")
     return model.metrics

@@ -1,7 +1,7 @@
 """Pydantic v2 request and response schemas for RRM-Plus API."""
 
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Union
+from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -95,7 +95,31 @@ class RecommendationResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class FFTRequest(BaseModel):
+    channel: int = Field(ge=1, le=165)
+    bandwidth_mhz: Literal[20, 40, 80]
+    noise_floor_dbm: float = Field(ge=-200, le=0, allow_inf_nan=False)
+    bins: list[Annotated[float, Field(strict=True, ge=-200, le=60, allow_inf_nan=False)]] = Field(min_length=4, max_length=4096)
+
+
+class PredictionResult(BaseModel):
+    label: str
+    confidence: float
+    active_labels: list[str]
+    probabilities: dict[str, float]
+    is_clean: bool
+    abstained: bool
+    ood_score: float
+    model_version: str
+
+
 class APSummary(BaseModel):
+    obss_pd_dbm: Optional[float] = None
+    max_width_mhz: int
+    changes_allowed: bool
+    remaining_changes: int
+    window_hours: float
+    ab_enabled: bool
     ap_id: str
     channel: int
     channel_width: Optional[int] = None
@@ -130,6 +154,7 @@ class SensingObserveRequest(BaseModel):
 
 
 class ClientViewResponse(BaseModel):
+    ml_classification: Optional[Dict[str, Any]] = None
     ap_id: str
     timestamp: datetime
     client_count: int
@@ -166,6 +191,7 @@ class PlannerProposalResponse(BaseModel):
 
 
 class PlannerCommitRequest(BaseModel):
+    expected_current: Optional[str] = None
     proposal_id: Optional[str] = None
     recommendation_id: Optional[int] = None
     ap_id: Optional[str] = None

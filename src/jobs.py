@@ -27,6 +27,17 @@ def _update_gauge(delta: int) -> None:
         JOB_QUEUE_DEPTH.set(_active_count)
 
 
+def reconcile_stale_jobs() -> int:
+    """Recover interrupted jobs before the single simulator process accepts work."""
+    with SessionLocal() as db:
+        count = db.query(ReplayJob).filter(ReplayJob.status.in_(("queued", "running"))).update(
+            {"status": "failed", "error": "Interrupted by server restart", "finished_at": utcnow()},
+            synchronize_session=False,
+        )
+        db.commit()
+        return count
+
+
 def submit_job(
     job_type: str,
     params: Dict[str, Any],
@@ -66,6 +77,7 @@ def submit_job(
                 row.finished_at = utcnow()
                 session.commit()
         except Exception as exc:
+            session.rollback()
             logger.exception("Background job %s failed", job_id)
             row = session.query(ReplayJob).filter(ReplayJob.job_id == job_id).first()
             if row:

@@ -79,13 +79,13 @@ def configure_logging(json_logs: bool = False, level: str = "INFO") -> None:
         if json_logs
         else logging.Formatter("%(asctime)s [%(levelname)s] %(name)s [req=%(request_id)s]: %(message)s")
     )
-    for handler in root.handlers:
-        handler.setFormatter(formatter)
+    for output in root.handlers:
+        output.setFormatter(formatter)
 
         class _ReqIdFilter(logging.Filter):
             def filter(self, record: logging.LogRecord) -> bool:
                 record.request_id = request_id_var.get()
                 return True
 
-        handler.filters = [f for f in handler.filters if not isinstance(f, _ReqIdFilter)]
-        handler.addFilter(_ReqIdFilter())
+        output.filters = [f for f in output.filters if not isinstance(f, _ReqIdFilter)]
+        output.addFilter(_ReqIdFilter())

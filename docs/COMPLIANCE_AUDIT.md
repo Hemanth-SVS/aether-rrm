@@ -6,12 +6,27 @@ Every status below reflects **actual executed code and measured outputs**, never
 
 ## Verification Summary
 
-- `pytest --cov=src`: **82 passed, 0 failed**, **85% total coverage**
+- `pytest --cov=src`: **103 passed, 0 failed**, **91.21% total coverage**
 - `ruff check` (core backend & new tests): **0 errors**
-- `frontend`: `eslint .` **0 errors**, `vite build` **985 ms**
+- `frontend`: Strict TypeScript, ESLint, Vite build, six Vitest tests and three Playwright viewport runs passed
 - Alembic migration `0001_initial_schema`: **passed**
 - Classifier v3.0 multi-label synthetic test (`1176/392/392`): **84.95% macro-F1, 88.03% micro-F1, 94.29% Hamming acc, 74.74% subset acc, 0.0% clean FPR, ECE 0.0216, 9/9 stress tests PASS, 0.0015 ms/sample, 17.9 KB**
 - True 24h dual-twin replay (`replay_24h_2026-12-31T20-38-55.174038.json`): QoE `47.01 → 61.66 (+31.17%)`, P95 retry `0.631 → 0.464 (-26.55%)`, sensing airtime `0.0333% (<2% PASS)`, `24 commits / 69 guardrail-blocked / 19 auto-rollbacks`
+
+## Multi-emitter power balance
+
+The v3.0.0 metadata reports held-out synthetic recall of **0.6058 for Bluetooth** (104 positives) and **0.5694 for Zigbee** (72 positives). Those are aggregate label metrics. The single-emitter confusion matrix and nine curated stress scenarios answer different questions. In particular the Wi-Fi + BLE stress case places BLE much closer to the receiver.
+
+Run `python -m scripts.emitter_balance` to reproduce the paired diagnostic. Both emitters sit 3 m from the simulated receiver on channel 6, centered at 2437 MHz. The Wi-Fi source uses 14 dBm and 20 MHz. BLE uses 2 MHz and Zigbee uses 3 MHz. Keep receiver noise settings and the same 60 sweep times and seeds per condition. Change only narrow-emitter transmit power. Count abstentions as misses.
+
+| Narrow emitter minus Wi-Fi transmit power | BLE detections | Zigbee detections |
+| --- | --- | --- |
+| −20 dB | 0/60 | 0/60 |
+| −10 dB | 0/60 | 0/60 |
+| 0 dB | 0/60 | 0/60 |
+| +10 dB | 20/60 | 51/60 |
+
+With fixed geometry and noise, reducing relative power can bury a narrow spike in the wider Wi-Fi plateau. The table measures detection under a controlled power offset. It does not directly measure per-bin received SNR or attribute every test-set miss to masking. These are synthetic sweeps with no hardware accuracy claim. The shipped weights, calibration and thresholds are unchanged.
 
 ## Mid-Term Requirements
 

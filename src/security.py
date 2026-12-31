@@ -50,7 +50,7 @@ def _dev_bypass_enabled() -> bool:
 
 def _jwt_secret() -> str:
     secret = os.getenv("RRM_JWT_SECRET")
-    if secret:
+    if secret and secret.strip():
         return secret
     if _env_is_production():
         raise RuntimeError("RRM_JWT_SECRET must be set in production mode")

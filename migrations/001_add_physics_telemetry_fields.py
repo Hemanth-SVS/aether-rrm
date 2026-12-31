@@ -1,3 +1,8 @@
+"""Historical SQLite bootstrap only. Superseded by Alembic 0001_initial_schema.
+
+Use alembic upgrade head for managed databases. This script targets the original
+fixed development database path and must not be chained into deployment.
+"""
 import os
 import sys
 import sqlite3

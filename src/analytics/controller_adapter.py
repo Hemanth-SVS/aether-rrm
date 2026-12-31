@@ -109,3 +109,22 @@ class SimulatedControllerAdapter(APControllerAdapter):
             obss_pd_dbm=snapshot.obss_pd_dbm,
         )
         return prev is not None and new is not None
+
+
+class ReplayRadioStore:
+    """Single-threaded backing store for the adapter in an isolated replay."""
+
+    def __init__(self, radios: list[Any]):
+        self.radios = {radio.ap_id: radio for radio in radios}
+
+    def get_ap_config(self, ap_id: str) -> APConfigSnapshot:
+        radio = self.radios[ap_id]
+        return APConfigSnapshot(
+            ap_id, radio.channel, radio.freq_mhz, radio.channel_width, radio.tx_power_dbm, radio.obss_pd_dbm
+        )
+
+    def apply_ap_config(self, ap_id: str, **changes: Any) -> tuple[APConfigSnapshot, APConfigSnapshot]:
+        before = self.get_ap_config(ap_id)
+        for field, value in changes.items():
+            setattr(self.radios[ap_id], field, value)
+        return before, self.get_ap_config(ap_id)

@@ -5,7 +5,7 @@ import os
 
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, event
-from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 logger = logging.getLogger("RRM.Database")
 load_dotenv()
@@ -42,7 +42,8 @@ if IS_SQLITE:
 
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, future=True)
-Base = declarative_base()
+class Base(DeclarativeBase):
+    pass
 
 
 def get_db():
@@ -81,7 +82,7 @@ def _ensure_additive_columns() -> None:
     with engine.begin() as conn:
         for table, cols in additive.items():
             exists = conn.exec_driver_sql(
-                f"SELECT name FROM sqlite_master WHERE type='table' AND name='{table}'"
+                "SELECT name FROM sqlite_master WHERE type='table' AND name=?", (table,)
             ).fetchone()
             if not exists:
                 continue

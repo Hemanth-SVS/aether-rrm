@@ -19,12 +19,14 @@ from sqlalchemy import text
 from src.analytics.interference_classifier import get_classifier
 from src.api.routes import router
 from src.database.connection import engine, init_db
+from src.jobs import reconcile_stale_jobs
 from src.observability import (
     HTTP_REQUEST_DURATION,
     HTTP_REQUESTS_TOTAL,
     configure_logging,
     request_id_var,
 )
+from src.security import _jwt_secret
 from src.simulator.generator import BackgroundSimulator
 
 load_dotenv()
@@ -56,7 +58,9 @@ stop_simulator_event = threading.Event()
 async def lifespan(app: FastAPI):
     global app_simulator, simulator_thread, stop_simulator_event
     logger.info("Initializing database, loading classifier artifact, starting simulator...")
+    _jwt_secret()
     init_db()
+    logger.info("Recovered %d interrupted jobs", reconcile_stale_jobs())
     # Warm persisted ML artifact once on startup (never inside GET request handlers)
     get_classifier()
 
@@ -72,12 +76,14 @@ async def lifespan(app: FastAPI):
         simulator_thread.start()
         logger.info("Background simulator worker thread started.")
 
-    yield
-
-    logger.info("Stopping background simulator thread...")
-    stop_simulator_event.set()
-    if simulator_thread:
-        simulator_thread.join(timeout=5)
+    try:
+        yield
+    finally:
+        logger.info("Stopping background simulator thread...")
+        stop_simulator_event.set()
+        if simulator_thread:
+            simulator_thread.join(timeout=5)
+        app_simulator = simulator_thread = None
     logger.info("Shutdown lifecycle complete.")
 
 
@@ -123,7 +129,7 @@ async def security_and_observability_middleware(request: Request, call_next):
         elapsed = time.perf_counter() - start
         request_id_var.reset(token)
 
-    route_path = request.scope.get("route").path if request.scope.get("route") else request.url.path
+    route_path = getattr(request.scope.get("route"), "path", request.url.path)
     HTTP_REQUESTS_TOTAL.labels(request.method, route_path, str(response.status_code)).inc()
     HTTP_REQUEST_DURATION.labels(request.method, route_path).observe(elapsed)
     response.headers["X-Request-ID"] = req_id

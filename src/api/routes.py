@@ -5,9 +5,11 @@ from __future__ import annotations
 import asyncio
 import datetime
 import json
+import os
 import queue
 import threading
 import uuid
+from functools import wraps
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
@@ -24,9 +26,10 @@ from src.analytics.bayesian_optimizer import (
 )
 from src.analytics.controller_adapter import APConfigSnapshot, SimulatedControllerAdapter
 from src.analytics.graph_planner import InterferenceGraphPlanner
-from src.analytics.interference_classifier import get_cached_classifier_metrics, get_classifier
+from src.analytics.interference_classifier import extract_fft_features, get_cached_classifier_metrics, get_classifier
 from src.analytics.policy_engine import RRMPolicyEngine
 from src.analytics.policy_loader import (
+    RolePolicy,
     evaluate_policy_guardrails,
     get_guardrail_defaults,
     list_policies,
@@ -45,6 +48,7 @@ from src.api.schemas import (
     ClassifierMetricsResponse,
     ClientViewResponse,
     DevTokenRequest,
+    FFTRequest,
     GlobalPlanResponse,
     JobResponse,
     MetricsResponse,
@@ -54,6 +58,7 @@ from src.api.schemas import (
     PolicyDetailResponse,
     PolicyListResponse,
     PolicyUpdateRequest,
+    PredictionResult,
     RecommendationResponse,
     ReplayReportResponse,
     ReplayRunRequest,
@@ -76,6 +81,9 @@ from src.database.models import (
 )
 from src.jobs import get_job, list_jobs, submit_job
 from src.observability import PLANNER_COMMITS_TOTAL, PLANNER_ROLLBACKS_TOTAL
+from src.realistic_simulator.additional_radio import FFTBin, SpectrumSnapshot
+from src.realistic_simulator.constants import channel_to_freq_mhz
+from src.realistic_simulator.scenario_engine import ScenarioEngine
 from src.security import (
     Principal,
     _dev_bypass_enabled,
@@ -186,6 +194,13 @@ def _query_string(value: Any) -> Optional[str]:
 
 def _query_int(value: Any, default: int) -> int:
     return value if isinstance(value, int) else default
+
+
+def _audit_actor(principal: Principal, supplied: str) -> str:
+    # Direct service calls and local demos use the existing operator contract.
+    if not isinstance(principal, Principal) or principal.auth_method == "dev_bypass":
+        return supplied
+    return f"{principal.role}:{hash_client_id(principal.subject)}"
 
 
 def _append_audit_entry(
@@ -320,6 +335,8 @@ def _recommendation_from_policy(db: Session, telemetry: Telemetry) -> Optional[D
         {
             "ap_id": telemetry.ap_id,
             "channel": telemetry.channel,
+            "channel_width": telemetry.channel_width,
+            "tx_power": telemetry.tx_power,
             "rssi": telemetry.rssi,
             "snr": telemetry.snr,
             "noise_floor": telemetry.noise_floor,
@@ -391,7 +408,7 @@ def _sensing_response(row: Telemetry) -> SensingResponse:
 
 
 def _client_view_response(row: Telemetry, peers: List[Telemetry]) -> ClientViewResponse:
-    neighbor_rankings = []
+    neighbor_rankings: list[dict[str, Any]] = []
     for peer in peers:
         if peer.ap_id == row.ap_id:
             continue
@@ -416,6 +433,7 @@ def _client_view_response(row: Telemetry, peers: List[Telemetry]) -> ClientViewR
     quic_loss_var = round(ul_per * 0.35, 4)
 
     return ClientViewResponse(
+        ml_classification=_parse_snapshot(row.spectrum_snapshot).get("ml_classification"),
         ap_id=row.ap_id,
         timestamp=row.timestamp,
         client_count=row.client_count,
@@ -535,7 +553,7 @@ def get_ap_status(
         .group_by(Alert.ap_id)
         .all()
     )
-    alert_counts = dict(alert_counts_rows)
+    alert_counts = {key: n for key, n in alert_counts_rows}
     critical_aps = {
         row[0]
         for row in db.query(Alert.ap_id)
@@ -554,18 +572,32 @@ def get_ap_status(
     }
     ab = _get_ab_manager(db)
 
+    gp, sp = load_guardrail_policy(), load_slo_policy()
+    counts = {key: n for key, n in db.query(PlannerAudit.ap_id, func.count(PlannerAudit.id)).filter(
+        PlannerAudit.status == "committed",
+        PlannerAudit.timestamp >= utcnow() - datetime.timedelta(hours=gp.change_window_hours),
+    ).group_by(PlannerAudit.ap_id).all()}
+    sim = _get_simulator()
     summaries: List[APSummary] = []
     for row in latest_rows:
         acount = int(alert_counts.get(row.ap_id, 0))
         rec = latest_recs.get(row.ap_id)
         rec_str = f"{rec.action} to {rec.recommended_value}" if rec else "None"
         status_str = "Critical" if row.ap_id in critical_aps else ("Warning" if acount > 0 else "Healthy")
+        role = sp.roles.get(row.ssid_role or "default", sp.roles.get("default", RolePolicy()))
+        current = SimulatedControllerAdapter(sim).get_config(row.ap_id) if sim else None
         summaries.append(
             APSummary(
                 ap_id=row.ap_id,
-                channel=row.channel,
-                channel_width=row.channel_width,
-                tx_power=row.tx_power,
+                channel=current.channel if current else row.channel,
+                channel_width=current.channel_width if current else row.channel_width,
+                tx_power=current.tx_power_dbm if current else row.tx_power,
+                obss_pd_dbm=current.obss_pd_dbm if current else row.obss_pd_dbm,
+                max_width_mhz=role.max_channel_width_mhz,
+                changes_allowed=role.changes_allowed,
+                remaining_changes=max(0, gp.max_changes_per_ap_per_window - counts.get(row.ap_id, 0)),
+                window_hours=gp.change_window_hours,
+                ab_enabled=ab.enabled,
                 ssid_role=row.ssid_role or "default",
                 rf_domain=row.rf_domain or "floor-1",
                 client_count=row.client_count,
@@ -653,7 +685,21 @@ def propose_plan(
     ]
 
 
+_offline_lock = threading.RLock()
+
+
+def _serialized_change(fn):
+    """Serialize policy checks, twin writes and audit appends with the watchdog."""
+    @wraps(fn)
+    def locked(*args, **kwargs):
+        sim = _get_simulator()
+        with sim.control_lock if sim else _offline_lock:
+            return fn(*args, **kwargs)
+    return locked
+
+
 @router.post("/planner/commit", response_model=PlannerCommitResponse, tags=["planner"])
+@_serialized_change
 def commit_plan(
     request: PlannerCommitRequest,
     http_request: Request = None,  # type: ignore[assignment]
@@ -684,7 +730,26 @@ def commit_plan(
     action = request.action or (rec.action if rec else None)
     if not action:
         raise HTTPException(status_code=400, detail="action is required")
+    if request.recommendation_id and not rec:
+        raise HTTPException(409, "Recommendation is no longer available")
+    if rec and (rec.ap_id != ap_id or rec.action != action):
+        raise HTTPException(409, "Recommendation no longer matches this AP or action")
+    sim = _get_simulator()
+    cfg = SimulatedControllerAdapter(sim).get_config(ap_id) if sim else None
     current_value = rec.current_value if rec else str(latest.channel)
+    if sim and not cfg:
+        raise HTTPException(409, "AP is no longer active")
+    if cfg:
+        if action == "CHANNEL_CHANGE":
+            current_value = str(cfg.channel)
+        elif action == "WIDTH_ADJUST":
+            current_value = f"{cfg.channel_width}MHz"
+        elif action.startswith("POWER_"):
+            current_value = f"{cfg.tx_power_dbm:g}dBm"
+        elif action == "OBSS_PD_ADJUST":
+            current_value = f"{cfg.obss_pd_dbm:g}dBm"
+    if request.expected_current is not None and request.expected_current != current_value:
+        raise HTTPException(409, "Radio changed. Refresh and dry run again.")
     recommended_value = request.recommended_value or (rec.recommended_value if rec else None)
     if not recommended_value:
         raise HTTPException(status_code=400, detail="recommended_value is required")
@@ -734,23 +799,29 @@ def commit_plan(
             message = "Commit accepted and audited (no active simulator instance)."
 
     rollback_token = f"rb-{uuid.uuid4().hex[:16]}"
-    audit = _append_audit_entry(
-        db,
-        ap_id=ap_id,
-        rf_domain=domain,
-        action=action,
-        current_value=current_value,
-        recommended_value=recommended_value,
-        audit_status=commit_status,
-        rollback_token=rollback_token,
-        operator=request.operator,
-        reason=rec.reason if rec else "Manual planner commit request",
-        guardrails=guardrails,
-        prev_snapshot=prev_snapshot_dict,
-        new_snapshot=new_snapshot_dict,
-        is_emergency=request.is_emergency,
-    )
-    db.commit()
+    try:
+        audit = _append_audit_entry(
+            db,
+            ap_id=ap_id,
+            rf_domain=domain,
+            action=action,
+            current_value=current_value,
+            recommended_value=recommended_value,
+            audit_status=commit_status,
+            rollback_token=rollback_token,
+            operator=_audit_actor(principal, request.operator),
+            reason=rec.reason if rec else "Manual planner commit request",
+            guardrails=guardrails,
+            prev_snapshot=prev_snapshot_dict,
+            new_snapshot=new_snapshot_dict,
+            is_emergency=request.is_emergency,
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        if sim is not None and prev_snapshot_dict is not None:
+            SimulatedControllerAdapter(sim).restore_config(ap_id, APConfigSnapshot(**prev_snapshot_dict))
+        raise
     db.refresh(audit)
     PLANNER_COMMITS_TOTAL.labels(status=commit_status).inc()
 
@@ -769,7 +840,7 @@ def commit_plan(
         },
         guardrails=guardrails,
         audit={
-            "operator": request.operator,
+            "operator": audit.operator,
             "timestamp": audit.timestamp,
             "source_recommendation_id": rec.id if rec else None,
             "prev_hash": audit.prev_hash,
@@ -780,6 +851,7 @@ def commit_plan(
 
 
 @router.post("/planner/rollback", response_model=RollbackResponse, tags=["planner"])
+@_serialized_change
 def rollback_plan(
     request: RollbackRequest,
     http_request: Request = None,  # type: ignore[assignment]
@@ -812,27 +884,38 @@ def rollback_plan(
     restored_to_twin = False
     sim = _get_simulator()
     if sim is not None and audit.prev_snapshot:
+        current = SimulatedControllerAdapter(sim).get_config(audit.ap_id)
+        if audit.new_snapshot and (not current or current.to_dict() != audit.new_snapshot):
+            raise HTTPException(409, "Radio has changed since this commit. Review the latest audit entry.")
         snap = APConfigSnapshot(**audit.prev_snapshot)
         restored_to_twin = SimulatedControllerAdapter(sim).restore_config(audit.ap_id, snap)
+        if not restored_to_twin:
+            raise HTTPException(409, "AP unavailable for restoration")
 
     rb_token = f"rb-{uuid.uuid4().hex[:16]}"
-    rb_entry = _append_audit_entry(
-        db,
-        ap_id=audit.ap_id,
-        rf_domain=audit.rf_domain or "floor-1",
-        action=f"ROLLBACK_{audit.action}",
-        current_value=audit.recommended_value,
-        recommended_value=audit.current_value,
-        audit_status="rolled_back",
-        rollback_token=rb_token,
-        operator=request.operator,
-        reason=f"Rollback of commit {audit.id} via token {request.rollback_token}",
-        guardrails=audit.guardrails or [],
-        prev_snapshot=audit.new_snapshot,
-        new_snapshot=audit.prev_snapshot,
-    )
-    audit.rolled_back_by_token = rb_token
-    db.commit()
+    try:
+        rb_entry = _append_audit_entry(
+            db,
+            ap_id=audit.ap_id,
+            rf_domain=audit.rf_domain or "floor-1",
+            action=f"ROLLBACK_{audit.action}",
+            current_value=audit.recommended_value,
+            recommended_value=audit.current_value,
+            audit_status="rolled_back",
+            rollback_token=rb_token,
+            operator=_audit_actor(_principal, request.operator),
+            reason=f"Rollback of commit {audit.id} via token {request.rollback_token}",
+            guardrails=audit.guardrails or [],
+            prev_snapshot=audit.new_snapshot,
+            new_snapshot=audit.prev_snapshot,
+        )
+        audit.rolled_back_by_token = rb_token
+        db.commit()
+    except Exception:
+        db.rollback()
+        if restored_to_twin and current:
+            SimulatedControllerAdapter(sim).restore_config(current.ap_id, current)
+        raise
     PLANNER_ROLLBACKS_TOTAL.labels(source="operator").inc()
 
     return RollbackResponse(
@@ -991,7 +1074,8 @@ def get_multi_timescale_loops(
     sim = _get_simulator()
     if not sim:
         raise HTTPException(status_code=503, detail="Simulator is not active.")
-    return sim.loop_status()
+    return {**sim.loop_status(), "environment": os.getenv("RRM_ENV", "development"),
+            "role": _principal.role, "scenarios": ScenarioEngine.SCENARIO_NAMES}
 
 
 @router.get("/scenario/history", response_model=List[ScenarioEventResponse], tags=["simulator"])
@@ -1086,7 +1170,25 @@ def get_classifier_metrics(
     _principal: Principal = Depends(require_role("viewer")),
 ):
     """Return cached held-out test metrics from the persisted TinyML-scale MLP (<1 ms)."""
-    return ClassifierMetricsResponse(**get_cached_classifier_metrics().to_dict())
+    try:
+        return ClassifierMetricsResponse(**get_cached_classifier_metrics().to_dict())
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc)) from exc
+
+
+@router.post("/classifier/predict", response_model=PredictionResult, tags=["ml"])
+def predict_snapshot(body: FFTRequest, request: Request, _principal: Principal = Depends(require_role("viewer"))):
+    """Power samples in ascending frequency order over a half-open MHz interval."""
+    _rate_limit_mutation(request)
+    center = channel_to_freq_mhz(body.channel)
+    start = center - body.bandwidth_mhz / 2
+    spacing = body.bandwidth_mhz / len(body.bins)
+    snapshot = SpectrumSnapshot(
+        channel=body.channel, center_freq_mhz=center, bandwidth_mhz=body.bandwidth_mhz,
+        bins=[FFTBin(start + i * spacing, power) for i, power in enumerate(body.bins)],
+        noise_floor_dbm=body.noise_floor_dbm,
+    )
+    return get_classifier().predict_detailed(extract_fft_features(snapshot)).to_dict()
 
 
 @router.post("/classifier/retrain", response_model=ClassifierMetricsResponse, tags=["ml"])
@@ -1144,16 +1246,17 @@ def global_channel_plan(
     sim = _get_simulator()
     positions = sim.get_ap_positions() if sim is not None else {}
     gp = load_guardrail_policy()
-    telemetry_dicts = [
-        {
-            "ap_id": r.ap_id,
-            "channel": r.channel,
-            "freq_mhz": r.freq_mhz,
-            "channel_width": r.channel_width or 20,
-            "tx_power": r.tx_power or 18.0,
-        }
-        for r in rows
-    ]
+    telemetry_dicts = []
+    adapter = SimulatedControllerAdapter(sim) if sim else None
+    for row in rows:
+        cfg = adapter.get_config(row.ap_id) if adapter else None
+        telemetry_dicts.append({
+            "ap_id": row.ap_id,
+            "channel": cfg.channel if cfg else row.channel,
+            "freq_mhz": cfg.freq_mhz if cfg else row.freq_mhz,
+            "channel_width": cfg.channel_width if cfg else row.channel_width or 20,
+            "tx_power": cfg.tx_power_dbm if cfg else row.tx_power or 18.0,
+        })
     proposal = InterferenceGraphPlanner.propose_from_telemetry(
         telemetry_dicts,
         ap_positions=positions,
@@ -1184,6 +1287,7 @@ def get_ab_experiment(
 
 
 @router.post("/experiments/ab/toggle", tags=["experiments"])
+@_serialized_change
 def toggle_ab_experiment(
     http_request: Request,
     enabled: bool = Query(...),
@@ -1241,6 +1345,7 @@ def get_policy(
 
 
 @router.put("/policies/{name}", response_model=PolicyDetailResponse, tags=["policies"])
+@_serialized_change
 def update_policy(
     name: str,
     body: PolicyUpdateRequest,
@@ -1316,7 +1421,7 @@ def get_job_status(
 
 # ── Server-Sent Events Live Stream ───────────────────────────────────────────
 @router.get("/stream", tags=["stream"])
-async def sse_stream(request: Request):
+async def sse_stream(request: Request, _principal: Principal = Depends(require_role("viewer"))):
     """Push live telemetry & rollback events to the React dashboard via SSE."""
     sim = _get_simulator()
     if sim is None:
